@@ -13,15 +13,4 @@
 - **PWA + Capacitor Mobile Packaging**: `manifest.json`, `sw.js`, and `capacitor.config.json`.
 - **Production Backend Blueprint**: `supabase/schema.sql` (19 tables + indexes + strict Row Level Security), `supabase/seed.sql`, and `.env.example`.
 
-## Run Locally with Real SQLite Backend & Database
-```bash
-python server.py
-# Open http://localhost:8001/index.html
-```
 
-
-
-   npx cap open android
-   ```
-3. **Admin Console Access (Local Mode):**
-   - Inside **Profile -> Settings -> Admin Console**, enter the initial passcode `LUSO@Admin2026` (client-side preview gate; in production enforce `public.is_admin()` via Supabase RLS).
