@@ -1,0 +1,17 @@
+{
+  "name": "LusoLanga — Show Your Craft. Find Your Chance.",
+  "short_name": "LusoLanga",
+  "description": "Showcase your skills, discover real opportunities, teach practical lessons, connect, and get hired.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#FFF8E8",
+  "theme_color": "#1C1814",
+  "icons": [
+    {
+      "src": "assets/lusolanga-icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
