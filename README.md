@@ -18,25 +18,9 @@
 python server.py
 # Open http://localhost:8001/index.html
 ```
-This launches the built-in Python server backed by a real SQLite database (`data/lusolanga.db`) storing users, salted `scrypt` password hashes, workspace state (posts, messages, lessons, opportunities, bookings, reviews), and registration/login audit events viewable inside **Settings → Admin Console** (`LUSO@Admin2026`).
 
-## Run Automated Core Tests
-```bash
-node tests/core.test.js
-```
 
-## Connect Real Backend Services Later
-1. **Supabase (Auth, DB, Realtime, Storage):**
-   - Create a project at Supabase and run `supabase/schema.sql` in the SQL Editor.
-   - Enable **Google OAuth** inside *Authentication -> Providers -> Google*.
-   - Copy `.env.example` to `.env` and populate `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-   - Swap local storage calls in `js/store.js` / `js/adapters.js` with the Supabase JS client.
-2. **Android & iOS App Build (Capacitor):**
-   ```bash
-   npm init -y
-   npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios
-   npx cap add android
-   npx cap sync
+
    npx cap open android
    ```
 3. **Admin Console Access (Local Mode):**
