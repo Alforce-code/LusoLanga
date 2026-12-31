@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LusoLanga — Client-Side Social & Opportunity Store (localStorage + IndexedDB)
+   LusoLanga - Client-Side Social & Opportunity Store (localStorage + IndexedDB)
    Supports: Accounts (Email/Password + Google OAuth-ready hook),
              Showcases, Opportunities Board + Match Score + Applications,
              Service Rate Cards & Booking, Skill Endorsements,
@@ -87,8 +87,8 @@
         bio: 'I turn messy records into clean tables and clear dashboards using Python, SQL, Excel, and Power BI. Happy to collaborate with teams and growing businesses.',
         skills: ['Python', 'SQL', 'Power BI', 'Excel', 'Data Cleaning'],
         services: [
-          { title: 'Spreadsheet Cleaning & Validation', price: 'From MK 35,000', turnaround: '2–3 days' },
-          { title: 'Interactive BI Dashboard', price: 'From MK 85,000', turnaround: '5–7 days' }
+          { title: 'Spreadsheet Cleaning & Validation', price: 'From MK 35,000', turnaround: '2-3 days' },
+          { title: 'Interactive BI Dashboard', price: 'From MK 85,000', turnaround: '5-7 days' }
         ],
         avatar: 'assets/avatar-1.jpg',
         avatarColor: '#1C1814',
@@ -123,7 +123,7 @@
         portfolio: '',
         authProvider: 'demo',
         storyImage: 'assets/post-manicure.jpg',
-        storyText: 'Fresh neutral & glitter set finished today — DM to book a slot this weekend!',
+        storyText: 'Fresh neutral & glitter set finished today - DM to book a slot this weekend!',
         createdAt: now - 98 * h
       },
       {
@@ -139,7 +139,7 @@
         bio: 'Building fast web apps, business portals, and APIs with JavaScript, Python, and modern cloud tools. Looking for freelance gigs or engineering teams.',
         skills: ['JavaScript', 'Python', 'React', 'APIs', 'PostgreSQL'],
         services: [
-          { title: 'Mobile-Friendly Business Website', price: 'From MK 120,000', turnaround: '1–2 weeks' },
+          { title: 'Mobile-Friendly Business Website', price: 'From MK 120,000', turnaround: '1-2 weeks' },
           { title: 'API Integration / Bug Fix', price: 'From MK 40,000', turnaround: '2 days' }
         ],
         avatar: 'assets/avatar-1.jpg',
@@ -175,7 +175,7 @@
         portfolio: '',
         authProvider: 'demo',
         storyImage: 'assets/post-chef.jpg',
-        storyText: 'Prep day for a 60-guest workshop lunch — love bringing people together over good food.',
+        storyText: 'Prep day for a 60-guest workshop lunch - love bringing people together over good food.',
         createdAt: now - 76 * h
       },
       {
@@ -186,7 +186,7 @@
         role: 'employer',
         status: 'Hiring Talent',
         category: 'Hiring & Business',
-        headline: 'Operations Lead · Actively Hiring',
+        headline: 'Operations Lead - Actively Hiring',
         location: 'Limbe, Blantyre, MW',
         bio: 'Always scouting dependable creators, technicians, analysts, and service pros for short-term gigs and full-time roles across Malawi.',
         skills: ['Hiring', 'Operations', 'Project Management', 'Partnerships'],
@@ -214,7 +214,7 @@
         bio: 'I install rooftop solar systems, inverters, and safe household wiring across Lilongwe. Clean cable management, honest quotes, and tested work before I leave site.',
         skills: ['Solar Panel Installation', 'Inverter Setup', 'House Wiring', 'Fault Finding', 'Electrical Safety'],
         services: [
-          { title: 'Home Solar & Inverter Installation', price: 'Request Quote', turnaround: '2–3 days' },
+          { title: 'Home Solar & Inverter Installation', price: 'Request Quote', turnaround: '2-3 days' },
           { title: 'Wiring Fault Finding & Safety Check', price: 'From MK 15,000', turnaround: 'Same day' }
         ],
         avatar: 'assets/trade-electrician-pexels.jpg',
@@ -224,7 +224,7 @@
         portfolio: '',
         authProvider: 'demo',
         storyImage: 'assets/trade-solar-clean-1.jpg',
-        storyText: 'Another rooftop array commissioned today — steady power for the whole household!',
+        storyText: 'Another rooftop array commissioned today - steady power for the whole household!',
         createdAt: now - 74 * h
       },
       {
@@ -241,7 +241,7 @@
         skills: ['Pipe Installation', 'Leak Repair', 'Borehole Pump Setup', 'Water Tanks', 'Bathroom Fittings'],
         services: [
           { title: 'Leak Repair & Tap / Shower Fitting', price: 'From MK 12,000', turnaround: 'Same day' },
-          { title: 'Full Pipework & Tank Installation', price: 'Request Quote', turnaround: '1–3 days' }
+          { title: 'Full Pipework & Tank Installation', price: 'Request Quote', turnaround: '1-3 days' }
         ],
         avatar: 'assets/trade-plumber-africa-1.jpg',
         avatarColor: '#2D2721',
@@ -267,7 +267,7 @@
         skills: ['Skin Fades', 'Beard Trims', 'Hair Braiding', 'Kids Cuts', 'Event Styling'],
         services: [
           { title: 'Skin Fade, Cut & Beard Line-Up', price: 'MK 5,000', turnaround: '30 mins' },
-          { title: 'Box Braids / Protective Styling', price: 'From MK 18,000', turnaround: '2–4 hours' }
+          { title: 'Box Braids / Protective Styling', price: 'From MK 18,000', turnaround: '2-4 hours' }
         ],
         avatar: 'assets/trade-barber-wm.jpg',
         avatarColor: '#1C1814',
@@ -276,7 +276,7 @@
         portfolio: '',
         authProvider: 'demo',
         storyImage: 'assets/trade-barber-2-wm.jpg',
-        storyText: 'Fresh fade and beard trim finished — book your slot before the weekend rush!',
+        storyText: 'Fresh fade and beard trim finished - book your slot before the weekend rush!',
         createdAt: now - 66 * h
       },
       {
@@ -292,8 +292,8 @@
         bio: 'Screen replacements, battery swaps, charging-port fixes, laptop diagnostics, and careful board-level soldering. Diagnostics first, with a clear quote before any work starts.',
         skills: ['Screen Replacement', 'Battery Swap', 'Motherboard Diagnostics', 'Soldering', 'Laptop Servicing'],
         services: [
-          { title: 'Phone Screen & Battery Replacement', price: 'From MK 18,000', turnaround: '1–2 hours' },
-          { title: 'Laptop Diagnostics & Board Repair', price: 'From MK 15,000', turnaround: '1–3 days' }
+          { title: 'Phone Screen & Battery Replacement', price: 'From MK 18,000', turnaround: '1-2 hours' },
+          { title: 'Laptop Diagnostics & Board Repair', price: 'From MK 15,000', turnaround: '1-3 days' }
         ],
         avatar: 'assets/trade-repair-africa-1.jpg',
         avatarColor: '#1C1814',
@@ -302,7 +302,7 @@
         portfolio: '',
         authProvider: 'demo',
         storyImage: 'assets/trade-repair-africa-2.jpg',
-        storyText: 'Back to work on three laptops and two phones today — diagnostics done, quotes approved.',
+        storyText: 'Back to work on three laptops and two phones today - diagnostics done, quotes approved.',
         createdAt: now - 62 * h
       },
       {
@@ -328,7 +328,7 @@
         portfolio: '',
         authProvider: 'demo',
         storyImage: 'assets/trade-makeup-2-wm.jpg',
-        storyText: 'Two-step bridal glow from skin prep to final setting spray — bookings open for December!',
+        storyText: 'Two-step bridal glow from skin prep to final setting spray - bookings open for December!',
         createdAt: now - 58 * h
       },
       {
@@ -344,7 +344,7 @@
         bio: 'Documenting weddings, graduations, business launches, and portraits with warm natural light and clean editing. Fast turnaround on highlight reels and gallery delivery.',
         skills: ['Event Photography', 'Portraits', 'Video Reels', 'Photo Editing', 'Studio Setup'],
         services: [
-          { title: 'Event Photo + Highlight Reel', price: 'Request Quote', turnaround: '3–5 days' },
+          { title: 'Event Photo + Highlight Reel', price: 'Request Quote', turnaround: '3-5 days' },
           { title: 'Professional Portrait Session', price: 'From MK 30,000', turnaround: '48 hours' }
         ],
         avatar: 'assets/trade-photographer-clean-1.jpg',
@@ -370,8 +370,8 @@
         bio: 'Made-to-measure suits, chitenje dresses, school and work uniforms, and careful alterations. Precision fitting, neat seams, and reliable delivery dates.',
         skills: ['Custom Suits', 'Chitenje Dresses', 'Alterations', 'Pattern Drafting', 'Uniforms'],
         services: [
-          { title: 'Made-to-Measure Outfit', price: 'Request Quote', turnaround: '4–7 days' },
-          { title: 'Alterations & Uniform Stitching', price: 'From MK 6,000', turnaround: '1–2 days' }
+          { title: 'Made-to-Measure Outfit', price: 'Request Quote', turnaround: '4-7 days' },
+          { title: 'Alterations & Uniform Stitching', price: 'From MK 6,000', turnaround: '1-2 days' }
         ],
         avatar: 'assets/trade-tailor-wm.jpg',
         avatarColor: '#7A5E00',
@@ -380,7 +380,7 @@
         portfolio: '',
         authProvider: 'demo',
         storyImage: 'assets/trade-tailor-africa-3.jpg',
-        storyText: 'New African print cuts on the worktable — custom measurements welcome!',
+        storyText: 'New African print cuts on the worktable - custom measurements welcome!',
         createdAt: now - 50 * h
       },
       {
@@ -396,8 +396,8 @@
         bio: 'Handcrafted dining tables, beds, doors, and fitted kitchen cabinets built to last with locally sourced timber. Clean joinery, sanded finishes, and on-time installation.',
         skills: ['Custom Furniture', 'Cabinet Making', 'Door & Frame Fitting', 'Timber Joinery', 'Finishing & Sanding'],
         services: [
-          { title: 'Custom Table / Bed / Cabinet Build', price: 'Request Quote', turnaround: '5–10 days' },
-          { title: 'Door, Frame & Roof Carpentry', price: 'From MK 25,000', turnaround: '2–4 days' }
+          { title: 'Custom Table / Bed / Cabinet Build', price: 'Request Quote', turnaround: '5-10 days' },
+          { title: 'Door, Frame & Roof Carpentry', price: 'From MK 25,000', turnaround: '2-4 days' }
         ],
         avatar: 'assets/trade-furniture-wm.jpg',
         avatarColor: '#2D2721',
@@ -406,7 +406,7 @@
         portfolio: '',
         authProvider: 'demo',
         storyImage: 'assets/trade-carpenter-africa-3.jpg',
-        storyText: 'Shaping another solid timber piece by hand — built to stay in the family for years.',
+        storyText: 'Shaping another solid timber piece by hand - built to stay in the family for years.',
         createdAt: now - 46 * h
       }
     ];
@@ -418,13 +418,13 @@
         type: 'showcase',
         category: 'Electrical & Solar',
         title: 'Video: Rooftop Solar Panel Installation',
-        text: 'Watch the crew lift and mount a rooftop solar panel into position — careful handling, clean alignment, and safe installation practices. Message me for a site quote!',
+        text: 'Watch the crew lift and mount a rooftop solar panel into position - careful handling, clean alignment, and safe installation practices. Message me for a site quote!',
         tags: ['Video', 'Solar', 'Electrician', 'Bookable'],
         mediaType: 'video-link',
         mediaSrc: 'assets/clip-electrician-solar.mp4',
         reactions: { u_grace: 'hire', u_plumbing: 'celebrate', u_chisomo: 'like' },
         comments: [
-          { id: 'c_relec_1', authorId: 'u_plumbing', text: 'Neat cable work — solid job!', createdAt: now - 1 * h }
+          { id: 'c_relec_1', authorId: 'u_plumbing', text: 'Neat cable work - solid job!', createdAt: now - 1 * h }
         ],
         createdAt: now - 1 * h
       },
@@ -434,7 +434,7 @@
         type: 'showcase',
         category: 'Electrical & Solar',
         title: 'Clean Wiring & Inverter Setup for a Family Home',
-        text: 'Finished a domestic wiring and inverter upgrade with clearly labelled circuits and tested earthing. Reliable power, tidy finish, and a safety walkthrough with the homeowner.',
+        text: 'Ndamaliza wiring ya nyumba ndi inverter upgrade, ma circuit alembedwa bwino ndipo earthing yayesedwa. Magetsi odalirika, ntchito yaukhondo, ndipo ndimafotokozeranso mwini nyumba momwe angagwiritsire ntchito bwino.',
         tags: ['Electrical', 'Solar', 'Inverter', 'Lilongwe'],
         mediaType: 'image',
         mediaSrc: 'assets/trade-electrician-pexels.jpg',
@@ -463,8 +463,8 @@
         authorId: 'u_plumbing',
         type: 'showcase',
         category: 'Plumbing',
-        title: 'Residential Pipe Runs Fitted & Tested',
-        text: 'Clean, straight pipework with secure brackets and zero leaks after testing. Available for leak repairs, bathroom fittings, borehole pumps, and rooftop water tanks.',
+        title: 'Mapaipi a Nyumba Aikidwa & Kuyesedwa',
+        text: 'Mapaipi ayikidwa mowongoka, omangika bwino, ndipo palibe kutayikira after testing. Ndikupezeka pa leak repairs, bathroom fittings, ma borehole pump, ndi ma tank a pamwamba.',
         tags: ['Plumbing', 'LeakRepair', 'Borehole', 'Blantyre'],
         mediaType: 'image',
         mediaSrc: 'assets/trade-plumber-africa-1.jpg',
@@ -478,7 +478,7 @@
         type: 'showcase',
         category: 'Hairdressing & Barbering',
         title: 'Video: Fresh Haircut & Line-Up in the Chair',
-        text: 'A crisp barber session in the chair — clean fade, sharp edges, and careful finishing. Walk-ins welcome at our Area 3 shop — tap to watch!',
+        text: 'A crisp barber session in the chair - clean fade, sharp edges, and careful finishing. Walk-ins welcome at our Area 3 shop - tap to watch!',
         tags: ['Video', 'Barber', 'Haircut', 'Bookable'],
         mediaType: 'video-link',
         mediaSrc: 'assets/clip-barber.mp4',
@@ -493,8 +493,8 @@
         authorId: 'u_barber_hair',
         type: 'showcase',
         category: 'Hairdressing & Barbering',
-        title: 'Braiding Day at the Shop',
-        text: 'Neat parting, tidy braids, and happy clients. Whether it is a quick line-up or a full bridal party styling session, send me a message to reserve a time.',
+        title: 'Tsiku la Ma Braids ku Shop',
+        text: 'Ma line ndiwoyera, ma braids oluka bwino, ndipo ma client akutuluka okondwa. Kaya mukufuna line-up yachangu kapena styling ya bridal party, munditumizire message tidziwire nthawi yanu.',
         tags: ['Hairdressing', 'Braids', 'Barbering', 'Lilongwe'],
         mediaType: 'image',
         mediaSrc: 'assets/trade-braids-wm.jpg',
@@ -538,7 +538,7 @@
         type: 'showcase',
         category: 'Phone & Electronics Repair',
         title: 'Bench Diagnostics for Phones & Laptops',
-        text: 'Screen cracks, dead batteries, charging ports, and slow laptops handled with care. Bring your device for a quick assessment — no surprise charges.',
+        text: 'Screen cracks, dead batteries, charging ports, and slow laptops handled with care. Bring your device for a quick assessment - no surprise charges.',
         tags: ['PhoneRepair', 'Electronics', 'Laptop', 'Lilongwe'],
         mediaType: 'image',
         mediaSrc: 'assets/trade-repair-africa-1.jpg',
@@ -552,7 +552,7 @@
         type: 'showcase',
         category: 'Makeup',
         title: 'Video: Bridal Soft-Glam Makeup Application',
-        text: 'Watch a makeup artist at work — skin prep, careful blending, and a radiant soft-glam finish built to last through the ceremony.',
+        text: 'Watch a makeup artist at work - skin prep, careful blending, and a radiant soft-glam finish built to last through the ceremony.',
         tags: ['Video', 'Makeup', 'Bridal', 'Bookable'],
         mediaType: 'video-link',
         mediaSrc: 'assets/clip-makeup.mp4',
@@ -582,7 +582,7 @@
         type: 'showcase',
         category: 'Photography & Video',
         title: 'Video: Portrait & Creative Direction',
-        text: 'A cinematic portrait clip from a Lagos shoot — rich color, confident framing, and the storytelling style I bring to every session.',
+        text: 'A cinematic portrait clip from a Lagos shoot - rich color, confident framing, and the storytelling style I bring to every session.',
         tags: ['Video', 'Photography', 'Videography', 'Bookable'],
         mediaType: 'video-link',
         mediaSrc: 'assets/video-trade-photography.mp4',
@@ -612,13 +612,13 @@
         type: 'showcase',
         category: 'Tailoring & Fashion',
         title: 'Video: At the Sewing Machine',
-        text: 'Watch a tailor prepare fabric and stitch at the sewing machine — careful measuring, steady hands, and clean finishes on every piece.',
+        text: 'Watch a tailor prepare fabric and stitch at the sewing machine - careful measuring, steady hands, and clean finishes on every piece.',
         tags: ['Video', 'Tailoring', 'Fashion', 'Bookable'],
         mediaType: 'video-link',
         mediaSrc: 'assets/video-trade-tailoring.mp4',
         reactions: { u_makeup: 'celebrate', u_grace: 'hire', u_tandi: 'like' },
         comments: [
-          { id: 'c_rtailor_1', authorId: 'u_makeup', text: 'Those finishes are so sharp — ideal for bridal wear!', createdAt: now - 4 * h }
+          { id: 'c_rtailor_1', authorId: 'u_makeup', text: 'Those finishes are so sharp - ideal for bridal wear!', createdAt: now - 4 * h }
         ],
         createdAt: now - 7 * h
       },
@@ -642,13 +642,13 @@
         type: 'showcase',
         category: 'Carpentry & Furniture',
         title: 'Video: African Carpenter Shaping Timber',
-        text: 'Real workshop footage of an African carpenter shaping solid wood by hand — skill, patience, and durable craftsmanship from start to finish.',
+        text: 'Real workshop footage of an African carpenter shaping solid wood by hand - skill, patience, and durable craftsmanship from start to finish.',
         tags: ['Video', 'Carpentry', 'Furniture', 'Bookable'],
         mediaType: 'video-link',
         mediaSrc: 'assets/video-trade-carpentry.mp4',
         reactions: { u_plumbing: 'celebrate', u_grace: 'hire', u_elec_solar: 'like' },
         comments: [
-          { id: 'c_rcarp_1', authorId: 'u_plumbing', text: 'Solid craftsmanship — built to last!', createdAt: now - 4 * h }
+          { id: 'c_rcarp_1', authorId: 'u_plumbing', text: 'Solid craftsmanship - built to last!', createdAt: now - 4 * h }
         ],
         createdAt: now - 8 * h
       },
@@ -672,13 +672,13 @@
         type: 'showcase',
         category: 'Beauty & Nails',
         title: 'Quick Reel: Studio Prep to Final Gel Gloss',
-        text: 'Watch the full process in seconds — hygiene prep, custom color palette, and glossy finish. Tap the reel to open full view or scrub the progress bar below!',
+        text: 'Watch the full process in seconds - hygiene prep, custom color palette, and glossy finish. Tap the reel to open full view or scrub the progress bar below!',
         tags: ['Reel', 'Nails', 'GelArt', 'Bookable'],
         mediaType: 'reel',
         reelSlides: [
-          { src: 'assets/post-nails.jpg', caption: 'Step 1 · Color & Finish Selection' },
-          { src: 'assets/post-manicure.jpg', caption: 'Step 2 · Precision Application' },
-          { src: 'assets/avatar-3.jpg', caption: 'Step 3 · Ready for Bookings' }
+          { src: 'assets/post-nails.jpg', caption: 'Step 1 - Color & Finish Selection' },
+          { src: 'assets/post-manicure.jpg', caption: 'Step 2 - Precision Application' },
+          { src: 'assets/avatar-3.jpg', caption: 'Step 3 - Ready for Bookings' }
         ],
         reactions: { u_chisomo: 'celebrate', u_grace: 'hire', u_maya: 'like', u_kelvin: 'like' },
         comments: [
@@ -775,7 +775,7 @@
         type: 'showcase',
         category: 'Catering & Events',
         title: 'Fresh Workshop Prep & Balanced Menus',
-        text: 'Testing fresh sauces and warm sides for an upcoming training session. Good food keeps energy high all day — message me to plan your next gathering!',
+        text: 'Testing fresh sauces and warm sides for an upcoming training session. Good food keeps energy high all day - message me to plan your next gathering!',
         tags: ['Catering', 'Chef', 'Events'],
         mediaType: 'image',
         mediaSrc: 'assets/post-chef.jpg',
@@ -795,7 +795,7 @@
         price: 'Free',
         isFree: true,
         format: 'Online',
-        duration: '3 modules · Self-paced',
+        duration: '3 modules - Self-paced',
         summary: 'Step-by-step practical lessons showing how to standardize messy spreadsheets, catch duplicate errors, and design a crisp dashboard anyone can read.',
         cover: 'assets/post-dashboard.jpg',
         localCoverKey: '',
@@ -816,7 +816,7 @@
           },
           {
             title: '3. Design a One-Page Decision Dashboard',
-            content: 'Focus on 3–5 clear KPIs, one trend chart, and clean comparisons using high-contrast colors so managers grasp the answer in seconds.',
+            content: 'Focus on 3-5 clear KPIs, one trend chart, and clean comparisons using high-contrast colors so managers grasp the answer in seconds.',
             videoUrl: '',
             localVideoKey: ''
           }
@@ -832,7 +832,7 @@
         price: 'MK 25,000',
         isFree: false,
         format: 'In-Person / Hybrid',
-        duration: '3 modules · Hands-on',
+        duration: '3 modules - Hands-on',
         summary: 'Learn hygienic nail prep, smooth gel application, shaping, and neat finishing techniques to start taking paying clients with confidence.',
         cover: 'assets/post-manicure.jpg',
         localCoverKey: '',
@@ -869,7 +869,7 @@
         price: 'Free',
         isFree: true,
         format: 'Online',
-        duration: '2 modules · Practical',
+        duration: '2 modules - Practical',
         summary: 'Understand HTML, modern CSS grids, and vanilla JavaScript by building lightweight websites that load fast on phones and desktop screens.',
         cover: 'assets/post-dev.jpg',
         localCoverKey: '',
@@ -900,7 +900,7 @@
         title: 'Data Analyst for Monthly Sales & Inventory Dashboard',
         type: 'Paid Gig',
         category: 'Data & Tech',
-        budget: 'MK 90,000 – MK 150,000',
+        budget: 'MK 90,000 - MK 150,000',
         location: 'Remote / Blantyre',
         deadline: 'Open until filled',
         skills: ['Python', 'Excel', 'Power BI', 'Data Cleaning'],
@@ -969,7 +969,7 @@
           revieweeId: 'u_chisomo',
           reviewerId: 'u_kelvin',
           rating: 5,
-          comment: 'Clean documentation and clear dashboards — easy for our team to maintain.',
+          comment: 'Clean documentation and clear dashboards - easy for our team to maintain.',
           createdAt: now - 52 * h
         },
         {
@@ -993,7 +993,7 @@
           revieweeId: 'u_barber_hair',
           reviewerId: 'u_grace',
           rating: 5,
-          comment: 'Best fade and beard line-up in Area 3 — great with walk-ins too.',
+          comment: 'Best fade and beard line-up in Area 3 - great with walk-ins too.',
           createdAt: now - 18 * h
         },
         {
@@ -1017,7 +1017,7 @@
           revieweeId: 'u_tailoring',
           reviewerId: 'u_makeup',
           rating: 5,
-          comment: 'Perfect fit and neat seams on our event outfits — delivered early!',
+          comment: 'Perfect fit and neat seams on our event outfits - delivered early!',
           createdAt: now - 12 * h
         }
       ],
@@ -1333,23 +1333,31 @@
   }
 
   async function saveBlob(key, file) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).put(file, key);
-      tx.oncomplete = () => resolve(key);
-      tx.onerror = () => reject(tx.error);
-    });
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(file, key);
+        tx.oncomplete = () => resolve(key);
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) {
+      return '';
+    }
   }
 
   async function getBlob(key) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).get(key);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) {
+      return null;
+    }
   }
 
   // Notifications helper
@@ -1396,7 +1404,7 @@
       location: (location || '').trim() || 'Malawi',
       bio: role === 'employer'
         ? 'Looking to connect with reliable, skilled people on LusoLanga.'
-        : 'Passionate about my craft — reach out to collaborate or hire me!',
+        : 'Passionate about my craft - reach out to collaborate or hire me!',
       skills: [category || 'Problem Solving'],
       avatar: '',
       avatarColor: palette[state.users.length % palette.length],
@@ -1566,11 +1574,11 @@
       createdAt: Date.now()
     };
     p.comments.push(comment);
-    pushNotification(p.authorId, me.id, 'comment', `commented: "${text.trim().slice(0, 48)}${text.length > 48 ? '…' : ''}"`, p.id);
+    pushNotification(p.authorId, me.id, 'comment', `commented: "${text.trim().slice(0, 48)}${text.length > 48 ? '...' : ''}"`, p.id);
     if (parentId) {
       const parent = p.comments.find(c => c.id === parentId);
       if (parent && parent.authorId && parent.authorId !== me.id) {
-        pushNotification(parent.authorId, me.id, 'reply', `replied to your comment: "${text.trim().slice(0, 42)}${text.length > 42 ? '…' : ''}"`, p.id);
+        pushNotification(parent.authorId, me.id, 'reply', `replied to your comment: "${text.trim().slice(0, 42)}${text.length > 42 ? '...' : ''}"`, p.id);
       }
     }
     saveState(state);
@@ -2269,8 +2277,8 @@
       pool.push({
         actorId: u.id,
         type: 'skill_digest',
-        title: `Skills on LusoLanga · ${u.category}`,
-        text: `offers ${topSkills} (${u.headline}) — based in ${u.location}.`,
+        title: `Skills on LusoLanga - ${u.category}`,
+        text: `offers ${topSkills} (${u.headline}) - based in ${u.location}.`,
         postId: ''
       });
     });
@@ -2315,7 +2323,7 @@
         actorId: inst.id,
         type: 'lesson',
         title: 'Skill Lesson Available',
-        text: `teaches "${l.title}" (${l.category}) — ${l.price || 'Free'}.`,
+        text: `teaches "${l.title}" (${l.category}) - ${l.price || 'Free'}.`,
         postId: l.id
       });
     });

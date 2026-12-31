@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LusoLanga — Public Client Configuration
+   LusoLanga - Public Client Configuration
    Contains only public, RLS-protected client identifiers.
    Never place secret or service_role keys in this file.
    ========================================================================== */

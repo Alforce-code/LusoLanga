@@ -1,9 +1,9 @@
 /* ==========================================================================
-   LusoLanga — Service Worker
+   LusoLanga - Service Worker
    Caches app shell so visitors on slow/intermittent connections load fast.
    ========================================================================== */
 
-const CACHE_NAME = 'lusolanga-shell-v10';
+const CACHE_NAME = 'lusolanga-shell-v11';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -38,7 +38,21 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first for HTML/JS/CSS so updates arrive promptly; fallback to cache offline
+  // Navigation: network-first, fallback to cached app shell
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then(res => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put('./index.html', clone));
+          return res;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Network-first for static assets so updates arrive promptly; fallback to cache offline
   event.respondWith(
     fetch(event.request)
       .then(res => {

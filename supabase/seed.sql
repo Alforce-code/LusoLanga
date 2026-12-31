@@ -1,5 +1,5 @@
 -- ============================================================================
--- LusoLanga — Sample Seed Data Note
+-- LusoLanga - Sample Seed Data Note
 -- Replace UUIDs below with real auth.users IDs after creating accounts
 -- in Supabase Auth.
 -- ============================================================================

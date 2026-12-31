@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LusoLanga — Match Engine, Share Matrix & Admin Verification
+   LusoLanga - Match Engine, Share Matrix & Admin Verification
    ========================================================================== */
 
 (function (root) {

@@ -1,6 +1,6 @@
-# LusoLanga — Show Your Craft. Find Your Chance.
+# LusoLanga - Show Your Craft. Find Your Chance.
 
-**LusoLanga** (*"luso langa"* means *"my skill / my craft"* in Chichewa) is a mobile-first social talent, opportunity, booking, and skill-learning Progressive Web App (PWA) designed for Malawi and Africa — ready to wrap into Android and iOS apps with Capacitor.
+**LusoLanga** (*"luso langa"* means *"my skill / my craft"* in Chichewa) is a mobile-first social talent, opportunity, booking, and skill-learning Progressive Web App (PWA) designed for Malawi and Africa - ready to wrap into Android and iOS apps with Capacitor.
 
 ## What Is Included
 - **Landing Page & 3-Step Onboarding** matching the slate & turquoise-mint (`#102028` / `#38C0B0` / `#88949E`) design system with zero gradients and crisp inline SVG icons.

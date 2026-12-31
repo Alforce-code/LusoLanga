@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LusoLanga — Lightweight i18n Dictionary (English + Chichewa)
+   LusoLanga - Lightweight i18n Dictionary (English + Chichewa)
    ========================================================================== */
 
 (function (window) {
@@ -26,7 +26,7 @@
       book_quote: 'Book / Request Quote',
       create_lesson: 'Create Lesson',
       view_all: 'View all',
-      search_placeholder: 'Search skills, gigs, lessons, people…',
+      search_placeholder: 'Search skills, gigs, lessons, people...',
       tagline: 'Show your craft. Find your chance.'
     },
     ny: {
@@ -47,7 +47,7 @@
       book_quote: 'Sungitsani / Funsani',
       create_lesson: 'Pangani Phunziro',
       view_all: 'Onani zonse',
-      search_placeholder: 'Fufuzani luso, ntchito, maphunziro…',
+      search_placeholder: 'Fufuzani luso, ntchito, maphunziro...',
       tagline: 'Onetsani luso lanu. Pezani mwayi wanu.'
     }
   };

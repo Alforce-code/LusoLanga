@@ -1,5 +1,5 @@
 -- ============================================================================
--- LusoLanga — Production PostgreSQL Schema & Row Level Security (Supabase)
+-- LusoLanga - Production PostgreSQL Schema & Row Level Security (Supabase)
 -- "Show your craft. Find your chance."
 -- Run this in Supabase SQL Editor. Never trust client-side roles.
 -- ============================================================================

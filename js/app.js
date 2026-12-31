@@ -1,5 +1,5 @@
 /* ==========================================================================
-   LusoLanga — Application Controller
+   LusoLanga - Application Controller
    ========================================================================== */
 
 (function () {
@@ -390,7 +390,7 @@
 
         <section class="lp-showcase">
           <h2>People doing real work</h2>
-          <p>Plumbers, electricians, tailors, mechanics, nail techs, chefs, builders, and developers — all in one place.</p>
+          <p>Plumbers, electricians, tailors, mechanics, nail techs, chefs, builders, and developers - all in one place.</p>
           <div class="lp-store-row">
             <button class="btn btn-dark btn-sm" type="button" data-go-auth="signup">Create Free Profile</button>
             <button class="btn btn-outline btn-sm" type="button" data-go-ob="0">Take Quick Tour</button>
@@ -414,7 +414,7 @@
                 <span class="lp-phone-pill">94% Match</span>
                 <div>
                   <div class="lp-phone-name">Tandiwe Phiri</div>
-                  <div class="lp-phone-role">Nails &amp; Gel Art · Bookable</div>
+                  <div class="lp-phone-role">Nails &amp; Gel Art - Bookable</div>
                 </div>
               </div>
             </div>
@@ -451,7 +451,7 @@
             <div class="lp-accent-top">
               <h2>Put your skills<br>to work</h2>
               <div>
-                <p>Whether you are looking for your next job, taking bookings, or teaching others what you know — LusoLanga keeps it simple.</p>
+                <p>Whether you are looking for your next job, taking bookings, or teaching others what you know - LusoLanga keeps it simple.</p>
                 <button class="btn btn-dark btn-sm" type="button" data-go-ob="0">See How It Works ${ico('arrowRight', 'ico-sm')}</button>
               </div>
             </div>
@@ -485,7 +485,7 @@
           <div class="lp-footer-inner">
             <div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
               <img class="brand-logo-full on-dark" src="assets/lusolanga-logo.png" alt="LusoLanga">
-              <span style="opacity:0.7;">· Show your craft. Find your chance.</span>
+              <span style="opacity:0.7;">- Show your craft. Find your chance.</span>
             </div>
             <div style="display:flex;gap:1rem;align-items:center;">
               <button class="btn btn-mint btn-xs" type="button" data-go-auth="signup">Sign Up</button>
@@ -540,7 +540,7 @@
             <div>
               <div class="ob-copy">
                 <h1>Show what you do,<br>not just a CV.</h1>
-                <p>Plumbing, electrical, tailoring, mechanics, nails, catering, coding, data — put your best work where people can find you.</p>
+                <p>Plumbing, electrical, tailoring, mechanics, nails, catering, coding, data - put your best work where people can find you.</p>
               </div>
               <div class="ob-dots">
                 <span class="ob-dot active"></span>
@@ -587,7 +587,7 @@
                 <div class="ob-dc-overlay">
                   <span class="ob-match-pill">${ico('target', 'ico-sm')} Match 94%</span>
                   <div style="font-weight:800;font-size:1.02rem;">Tandiwe Phiri</div>
-                  <div style="font-size:0.76rem;opacity:0.9;">Gel Art · Teaching Lessons</div>
+                  <div style="font-size:0.76rem;opacity:0.9;">Gel Art - Teaching Lessons</div>
                 </div>
               </div>
             </div>
@@ -647,24 +647,24 @@
 
             ${authTab === 'signup' ? `
               <form id="signup-form">
-                <div class="field"><label for="su-name">Full name</label><input class="input" id="su-name" required></div>
+                <div class="field"><label for="su-name">Full name</label><input class="input" id="su-name" required autocomplete="name"></div>
                 <div class="grid-form-2">
                   <div class="field"><label for="su-role">Role</label><select class="select" id="su-role"><option value="talent">Talent / Creator</option><option value="employer">Employer / Hiring</option></select></div>
                   <div class="field"><label for="su-cat">Main field</label><select class="select" id="su-cat">${S.CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
                 </div>
                 <div class="field"><label for="su-headline">What you do</label><input class="input" id="su-headline"></div>
-                <div class="field"><label for="su-email">Email</label><input class="input" id="su-email" type="email" required></div>
+                <div class="field"><label for="su-email">Email</label><input class="input" id="su-email" type="email" required autocomplete="email"></div>
                 <div class="grid-form-2">
                   <div class="field"><label for="su-phone">Phone / WhatsApp</label><input class="input" id="su-phone"></div>
                   <div class="field"><label for="su-loc">Location</label><input class="input" id="su-loc"></div>
                 </div>
-                <div class="field"><label for="su-pw">Password</label><input class="input" id="su-pw" type="password" required minlength="4"></div>
+                <div class="field"><label for="su-pw">Password</label><input class="input" id="su-pw" type="password" required minlength="6" autocomplete="new-password"></div>
                 <button class="btn btn-mint btn-block" type="submit">Create Account</button>
               </form>
             ` : `
               <form id="signin-form">
-                <div class="field"><label for="si-email">Email</label><input class="input" id="si-email" type="email" required></div>
-                <div class="field"><label for="si-pw">Password</label><input class="input" id="si-pw" type="password" required></div>
+                <div class="field"><label for="si-email">Email</label><input class="input" id="si-email" type="email" required autocomplete="email"></div>
+                <div class="field"><label for="si-pw">Password</label><input class="input" id="si-pw" type="password" required autocomplete="current-password"></div>
                 <button class="btn btn-dark btn-block" type="submit">Sign In</button>
               </form>
             `}
@@ -927,7 +927,7 @@
           ${avatarHtml(author, 'sm')}
           <div>
             <strong style="display:block;font-size:0.9rem;">${esc(author ? author.name : 'Creator')}</strong>
-            <span style="font-size:0.74rem;opacity:0.8;">${esc(author ? author.headline : p.category)} · ${esc(p.location || (author ? author.location : 'Malawi'))}</span>
+            <span style="font-size:0.74rem;opacity:0.8;">${esc(author ? author.headline : p.category)} - ${esc(p.location || (author ? author.location : 'Malawi'))}</span>
           </div>
         </div>
         <button class="icon-btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:transparent;" data-close-modal aria-label="Close">${ico('close', 'ico-sm')}</button>
@@ -1016,7 +1016,7 @@
               ${avatarHtml(me, 'sm')}
               <div style="min-width:0;flex:1;">
                 <strong>${esc(me.name)}</strong>
-                <span>${myPostsCount} posts · ${myConnCount} conn.</span>
+                <span>${myPostsCount} posts - ${myConnCount} conn.</span>
               </div>
               <button type="button" data-action="logout" title="${esc(t('sign_out'))}" aria-label="${esc(t('sign_out'))}" style="background:none;border:none;color:rgba(255,255,255,0.72);cursor:pointer;padding:0.25rem;display:inline-flex;">${ico('logout', 'ico-sm')}</button>
             </div>
@@ -1187,7 +1187,7 @@
         return `<div class="comment-item"${indent}>
           ${avatarHtml(ca, 'sm')}
           <div class="comment-bubble">
-            <strong>${esc(ca ? ca.name : 'Member')} <span class="muted" style="font-weight:400;font-size:0.72rem;">A� ${esc(S.timeAgo(c.createdAt))}</span></strong>
+            <strong>${esc(ca ? ca.name : 'Member')} <span class="muted" style="font-weight:400;font-size:0.72rem;">- ${esc(S.timeAgo(c.createdAt))}</span></strong>
             <p>${esc(c.text)}</p>
             <div class="comment-actions">${replyBtn}</div>
           </div>
@@ -1263,7 +1263,7 @@
 
     const rawText = p.text || '';
     const isLong = rawText.length > 180 && !expandedPosts.has(p.id);
-    const shownText = isLong ? rawText.slice(0, 180) + '…' : rawText;
+    const shownText = isLong ? rawText.slice(0, 180) + '...' : rawText;
 
     let pollHtml = '';
     if (p.poll && Array.isArray(p.poll.options) && p.poll.options.length) {
@@ -1280,7 +1280,7 @@
               <span>${pct}%</span>
             </button>`;
           }).join('')}
-          <div class="poll-meta">${totalVotes} vote${totalVotes === 1 ? '' : 's'} · Tap an option to vote</div>
+          <div class="poll-meta">${totalVotes} vote${totalVotes === 1 ? '' : 's'} - Tap an option to vote</div>
         </div>
       `;
     }
@@ -1303,7 +1303,7 @@
               <div style="min-width:0;">
                 <span class="post-author-name">${esc(author ? author.name : 'Member')}</span>
                 <span class="post-author-role">${esc(authorRole)}</span>
-                <span class="post-author-meta">${esc(p.category)} · ${esc(S.timeAgo(p.createdAt))}</span>
+                <span class="post-author-meta">${esc(p.category)} - ${esc(S.timeAgo(p.createdAt))}</span>
               </div>
             </div>
             ${typeBadge}
@@ -1349,7 +1349,7 @@
             </div>
             <form class="comment-form" data-comment-form="${esc(p.id)}">
               ${avatarHtml(me, 'sm')}
-              <input type="text" id="comment-input-${esc(p.id)}" required placeholder="${replyTargets[p.id] ? 'Write a reply…' : 'Add a comment or ask to collaborate…'}">
+              <input type="text" id="comment-input-${esc(p.id)}" required placeholder="${replyTargets[p.id] ? 'Write a reply...' : 'Add a comment or ask to collaborate...'}">
               <button class="btn btn-mint btn-xs" type="submit">${replyTargets[p.id] ? 'Reply' : 'Send'}</button>
             </form>
           </div>        ` : ''}
@@ -1379,7 +1379,7 @@
         <h3>${esc(o.title)}</h3>
         <div class="opp-budget">${esc(o.budget)}</div>
         <p style="font-size:0.86rem;color:var(--slate-700);margin:0;">${esc(o.description)}</p>
-        ${(o.skills || []).length ? `<div class="match-breakdown"><strong>You match ${md.matched.length} of ${(o.skills || []).length} skills</strong>${md.matched.length ? ` (${esc(md.matched.join(', '))})` : ''}${md.categoryMatch ? ' · Same field' : ''}${md.locationMatch ? ' · Location fits' : ''}</div>` : ''}
+        ${(o.skills || []).length ? `<div class="match-breakdown"><strong>You match ${md.matched.length} of ${(o.skills || []).length} skills</strong>${md.matched.length ? ` (${esc(md.matched.join(', '))})` : ''}${md.categoryMatch ? ' - Same field' : ''}${md.locationMatch ? ' - Location fits' : ''}</div>` : ''}
         <div class="opp-meta">
           <span class="inline-icon">${ico('pin', 'ico-sm')} ${esc(o.location)}</span>
           <span class="inline-icon">${ico('clock', 'ico-sm')} ${esc(o.deadline)}</span>
@@ -1419,7 +1419,7 @@
         <h2>Applicant Pipeline</h2>
         <button class="icon-btn" type="button" data-close-modal aria-label="Close">${ico('close', 'ico-sm')}</button>
       </div>
-      <p class="muted" style="font-size:0.86rem;margin-top:0;">${esc(o.title)} · Ranked by Skill Match %</p>
+      <p class="muted" style="font-size:0.86rem;margin-top:0;">${esc(o.title)} - Ranked by Skill Match %</p>
       ${apps.length ? apps.map(({ a, u, score }) => `
         <div class="pipeline-row">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.45rem;">
@@ -1494,7 +1494,7 @@
       <div class="modal-head"><h2>Apply to Opportunity</h2><button class="icon-btn" type="button" data-close-modal aria-label="Close">${ico('close', 'ico-sm')}</button></div>
       <div style="background:var(--bg-mist);padding:0.85rem;border-radius:var(--r-md);margin-bottom:1rem;">
         <strong style="display:block;color:var(--ink);">${esc(o.title)}</strong>
-        <span class="muted" style="font-size:0.8rem;">${esc(o.budget)} · ${esc(o.location)} · Match ${A.computeMatchDetails(o, me).score}%</span>
+        <span class="muted" style="font-size:0.8rem;">${esc(o.budget)} - ${esc(o.location)} - Match ${A.computeMatchDetails(o, me).score}%</span>
       </div>
       <form id="apply-form">
         <div class="field"><label for="ap-note">Short pitch *</label><textarea class="textarea" id="ap-note" required></textarea></div>
@@ -1697,7 +1697,7 @@
             return `<div class="comment-item">${avatarHtml(qa, 'sm')}<div class="comment-bubble"><strong>${esc(qa ? qa.name : 'Learner')}</strong><p>${esc(q.text)}</p></div></div>`;
           }).join('') || `<p class="muted" style="font-size:0.82rem;margin:0 0 0.5rem;">Ask the instructor a question below.</p>`}
           <form class="comment-form" id="ld-qa-form">
-            <input type="text" id="ld-qa-input" required placeholder="Ask a question about this lesson…">
+            <input type="text" id="ld-qa-input" required placeholder="Ask a question about this lesson...">
             <button class="btn btn-dark btn-xs" type="submit">Ask</button>
           </form>
         </div>
@@ -1733,7 +1733,7 @@
         <div class="cert-name">${esc(learner.name)}</div>
         <p class="muted" style="font-size:0.86rem;margin:0 0 0.5rem;">successfully completed all modules of</p>
         <h3>${esc(lesson.title)}</h3>
-        <div class="muted" style="font-size:0.78rem;margin-top:0.85rem;">Instructor: ${esc(inst ? inst.name : 'LusoLanga Instructor')} · ${new Date().toLocaleDateString()}</div>
+        <div class="muted" style="font-size:0.78rem;margin-top:0.85rem;">Instructor: ${esc(inst ? inst.name : 'LusoLanga Instructor')} - ${new Date().toLocaleDateString()}</div>
       </div>
       <div style="display:flex;gap:0.5rem;margin-top:1rem;">
         <button class="btn btn-dark btn-sm" style="flex:1;" type="button" onclick="window.print()">Print / Save PDF</button>
@@ -1754,7 +1754,7 @@
           ${idx > 0 ? `<button class="btn btn-ghost btn-xs" type="button" data-remove-mod="${idx}">Remove</button>` : ''}
         </div>
         <div class="field" style="margin-bottom:0.5rem;"><input class="input" data-mod-title placeholder="Module title" required></div>
-        <div class="field" style="margin-bottom:0.5rem;"><textarea class="textarea" data-mod-content style="min-height:68px;" placeholder="Lesson notes and steps…" required></textarea></div>
+        <div class="field" style="margin-bottom:0.5rem;"><textarea class="textarea" data-mod-content style="min-height:68px;" placeholder="Lesson notes and steps..." required></textarea></div>
         <div class="grid-form-2">
           <input class="input" data-mod-url type="url" placeholder="Video URL (optional)">
           <label class="btn btn-outline btn-xs" style="cursor:pointer;"><span data-mod-file-label="${idx}" class="inline-icon">${ico('video', 'ico-sm')} Upload video</span><input type="file" accept="video/*" data-mod-file="${idx}" style="display:none;"></label>
@@ -1900,7 +1900,7 @@
             </div>
             <h3 style="font-size:1.02rem;">${esc(b.serviceTitle)}</h3>
             <div class="opp-budget">${esc(b.amountLabel)}</div>
-            <div class="muted" style="font-size:0.8rem;">${isProvider ? 'Client' : 'Provider'}: <strong>${esc(other ? other.name : 'Member')}</strong>${b.preferredDate ? ` · ${esc(b.preferredDate)}` : ''}</div>
+            <div class="muted" style="font-size:0.8rem;">${isProvider ? 'Client' : 'Provider'}: <strong>${esc(other ? other.name : 'Member')}</strong>${b.preferredDate ? ` - ${esc(b.preferredDate)}` : ''}</div>
             ${b.scopeNote ? `<p style="font-size:0.84rem;margin:0;">${esc(b.scopeNote)}</p>` : ''}
             <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:auto;padding-top:0.5rem;border-top:1px solid var(--slate-100);">
               ${isProvider && b.status === 'Requested' ? `<button class="btn btn-mint btn-xs" data-action="bk-status" data-bid="${esc(b.id)}" data-st="Accepted">Accept</button><button class="btn btn-outline btn-xs" data-action="bk-status" data-bid="${esc(b.id)}" data-st="Declined">Decline</button>` : ''}
@@ -1922,7 +1922,7 @@
       <div class="modal-head"><h2>Book / Request Quote</h2><button class="icon-btn" type="button" data-close-modal aria-label="Close">${ico('close', 'ico-sm')}</button></div>
       <div style="background:var(--bg-mist);padding:0.8rem;border-radius:var(--r-md);margin-bottom:1rem;">
         <strong style="display:block;color:var(--ink);">${esc(serviceTitle)}</strong>
-        <span class="muted" style="font-size:0.8rem;">Provider: ${esc(provider.name)} · ${esc(priceLabel || 'Request Quote')}</span>
+        <span class="muted" style="font-size:0.8rem;">Provider: ${esc(provider.name)} - ${esc(priceLabel || 'Request Quote')}</span>
       </div>
       <form id="booking-form">
         <div class="field"><label for="bk-date">Preferred date</label><input class="input" id="bk-date" type="date"></div>
@@ -1952,7 +1952,7 @@
       <div class="modal-head"><h2>Leave a Review</h2><button class="icon-btn" type="button" data-close-modal aria-label="Close">${ico('close', 'ico-sm')}</button></div>
       <p class="muted" style="font-size:0.86rem;margin-top:0;">Rate your experience with <strong>${esc(u ? u.name : 'this provider')}</strong>.</p>
       <form id="review-form">
-        <div class="field"><label for="rv-rating">Rating (1–5)</label><select class="select" id="rv-rating"><option value="5">5 — Excellent</option><option value="4">4 — Great</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Needs improvement</option></select></div>
+        <div class="field"><label for="rv-rating">Rating (1-5)</label><select class="select" id="rv-rating"><option value="5">5 - Excellent</option><option value="4">4 - Great</option><option value="3">3 - Good</option><option value="2">2 - Fair</option><option value="1">1 - Needs improvement</option></select></div>
         <div class="field"><label for="rv-comment">Comment *</label><textarea class="textarea" id="rv-comment" required style="min-height:80px;"></textarea></div>
         <button class="btn btn-mint btn-block" type="submit">Submit Review</button>
       </form>
@@ -1966,7 +1966,7 @@
 
   function openSocialShareModal({ heading = 'Share to Social Media', title = 'LusoLanga', summary = '', url = '' }) {
     const shareUrl = url || location.href;
-    const shareText = `${title}${summary ? ' — ' + summary : ''} | Shared on LusoLanga`;
+    const shareText = `${title}${summary ? ' - ' + summary : ''} | Shared on LusoLanga`;
     const encUrl = encodeURIComponent(shareUrl);
     const encText = encodeURIComponent(shareText);
     const encBoth = encodeURIComponent(`${shareText}\n${shareUrl}`);
@@ -1994,7 +1994,7 @@
       <div class="modal-head"><h2>${esc(heading)}</h2><button class="icon-btn" type="button" data-close-modal aria-label="Close">${ico('close', 'ico-sm')}</button></div>
       <div class="share-preview-box">
         <strong>${esc(title)}</strong>
-        ${summary ? `<p>${esc(summary.slice(0, 140))}${summary.length > 140 ? '…' : ''}</p>` : ''}
+        ${summary ? `<p>${esc(summary.slice(0, 140))}${summary.length > 140 ? '...' : ''}</p>` : ''}
       </div>
       <div class="share-grid">
         ${networks.map(n => `
@@ -2033,7 +2033,7 @@
       <div style="text-align:center;">
         ${A.buildShareMatrixSvg(shareUrl)}
         <h3 style="margin:0.85rem 0 0.15rem;">${esc(u.name)}</h3>
-        <div class="muted" style="font-size:0.82rem;margin-bottom:1rem;">${esc(u.handle)} · ${esc(u.category)} · ${esc(u.location || 'Malawi')}</div>
+        <div class="muted" style="font-size:0.82rem;margin-bottom:1rem;">${esc(u.handle)} - ${esc(u.category)} - ${esc(u.location || 'Malawi')}</div>
         <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;">
           <button class="btn btn-mint btn-sm" type="button" id="copy-share-btn">${ico('link', 'ico-sm')} Copy Profile Link</button>
           <button class="btn btn-dark btn-sm" type="button" id="share-profile-social-btn">${ico('share', 'ico-sm')} Share to Social Media</button>
@@ -2125,7 +2125,7 @@
     if (!ts) return 'Never';
     try {
       return new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    } catch (e) { return '—'; }
+    } catch (e) { return '-'; }
   }
 
   function eventBadgeHtml(evType) {
@@ -2175,11 +2175,11 @@
           <span class="admin-db-icon">${ico('database', 'ico-sm')}</span>
           <div style="min-width:0;">
             <strong style="display:block;color:var(--ink);font-size:0.9rem;">Database: ${esc(db && db.engine ? db.engine : 'SQLite')} ${ov && ov.mode === 'sqlite' ? '<span class="badge badge-solid-mint" style="margin-left:0.35rem;">Online</span>' : '<span class="badge badge-amber" style="margin-left:0.35rem;">Offline</span>'}</strong>
-            <span class="muted" style="font-size:0.76rem;word-break:break-all;">${esc(db && db.path ? db.path : 'data/lusolanga.db')} · ${sizeKb}${db && db.updatedAt ? ` · Updated ${esc(fmtDateTime(db.updatedAt))}` : ''}</span>
+            <span class="muted" style="font-size:0.76rem;word-break:break-all;">${esc(db && db.path ? db.path : 'data/lusolanga.db')} - ${sizeKb}${db && db.updatedAt ? ` - Updated ${esc(fmtDateTime(db.updatedAt))}` : ''}</span>
           </div>
         </div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
-          <button class="btn btn-mint btn-xs" type="button" id="refresh-admin-btn" ${adminLoading ? 'disabled' : ''}>${ico('refresh', 'ico-sm')} ${adminLoading ? 'Refreshing…' : 'Refresh Data'}</button>
+          <button class="btn btn-mint btn-xs" type="button" id="refresh-admin-btn" ${adminLoading ? 'disabled' : ''}>${ico('refresh', 'ico-sm')} ${adminLoading ? 'Refreshing...' : 'Refresh Data'}</button>
           <button class="btn btn-outline btn-xs" type="button" id="admin-lock-btn">Lock Console</button>
         </div>
       </div>
@@ -2255,10 +2255,10 @@
               ${eventsList.length ? eventsList.map(ev => `
                 <tr>
                   <td>${eventBadgeHtml(ev.eventType)}</td>
-                  <td><strong>${esc(ev.userName || '—')}</strong></td>
-                  <td>${esc(ev.email || '—')}</td>
-                  <td>${esc(ev.provider || '—')}</td>
-                  <td style="font-family:var(--font-mono);font-size:0.74rem;">${esc(ev.ipAddress || '—')}</td>
+                  <td><strong>${esc(ev.userName || '-')}</strong></td>
+                  <td>${esc(ev.email || '-')}</td>
+                  <td>${esc(ev.provider || '-')}</td>
+                  <td style="font-family:var(--font-mono);font-size:0.74rem;">${esc(ev.ipAddress || '-')}</td>
                   <td>${esc(fmtDateTime(ev.createdAt))}</td>
                 </tr>
               `).join('') : `<tr><td colspan="6" class="muted" style="text-align:center;padding:1rem;">No sign-in activity recorded yet.</td></tr>`}
@@ -2325,14 +2325,14 @@
           }).join('')}
         </div>
         <div class="chat-pane">
-          ${partner ? `<div class="chat-head">${avatarHtml(partner, 'sm')}<div style="cursor:pointer;flex:1;min-width:0;" data-action="view-profile" data-uid="${esc(partner.id)}"><strong style="display:block;font-size:0.94rem;color:var(--ink);">${esc(partner.name)}</strong><span class="muted" style="font-size:0.75rem;">${esc(partner.headline)} · ${esc(partner.location || 'Malawi')}</span></div><button class="btn btn-outline btn-xs" type="button" data-action="view-profile" data-uid="${esc(partner.id)}">Profile</button></div><div class="chat-messages" id="chat-scroll">${msgs.length ? msgs.map(m => {
+          ${partner ? `<div class="chat-head">${avatarHtml(partner, 'sm')}<div style="cursor:pointer;flex:1;min-width:0;" data-action="view-profile" data-uid="${esc(partner.id)}"><strong style="display:block;font-size:0.94rem;color:var(--ink);">${esc(partner.name)}</strong><span class="muted" style="font-size:0.75rem;">${esc(partner.headline)} - ${esc(partner.location || 'Malawi')}</span></div><button class="btn btn-outline btn-xs" type="button" data-action="view-profile" data-uid="${esc(partner.id)}">Profile</button></div><div class="chat-messages" id="chat-scroll">${msgs.length ? msgs.map(m => {
             const isMe = m.from === me.id;
             const timeStr = new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const meta = `<div class="msg-meta"><span>${timeStr}</span>${isMe ? ico(m.read ? 'checkDouble' : 'check', 'ico-sm') : ''}</div>`;
             return m.attachmentType === 'voice' && m.localAudioKey
               ? `<div class="msg-bubble ${isMe ? 'me' : 'them'}"><div style="font-size:0.72rem;font-weight:700;opacity:0.8;">Voice Note</div><audio class="voice-audio" controls data-blob-key="${esc(m.localAudioKey)}"></audio>${meta}</div>`
               : `<div class="msg-bubble ${isMe ? 'me' : 'them'}">${esc(m.text)}${meta}</div>`;
-          }).join('') : `<div class="chat-empty"><strong style="color:var(--ink);display:block;margin-bottom:0.2rem;">No messages yet</strong><span>Send a direct message to ${esc(partner.name)}.</span></div>`}</div><form class="chat-input-bar" id="chat-form"><button class="icon-btn" type="button" id="voice-rec-btn" title="Record voice note" aria-label="Record voice note">${ico('mic', 'ico-sm')}</button><input class="input" id="chat-input" type="text" required autocomplete="off" placeholder="Write a message…"><button class="btn btn-mint btn-sm" type="submit">${ico('send', 'ico-sm')} Send</button></form>` : `<div class="chat-empty"><span>Select someone to message.</span></div>`}
+          }).join('') : `<div class="chat-empty"><strong style="color:var(--ink);display:block;margin-bottom:0.2rem;">No messages yet</strong><span>Send a direct message to ${esc(partner.name)}.</span></div>`}</div><form class="chat-input-bar" id="chat-form"><button class="icon-btn" type="button" id="voice-rec-btn" title="Record voice note" aria-label="Record voice note">${ico('mic', 'ico-sm')}</button><input class="input" id="chat-input" type="text" required autocomplete="off" placeholder="Write a message..."><button class="btn btn-mint btn-sm" type="submit">${ico('send', 'ico-sm')} Send</button></form>` : `<div class="chat-empty"><span>Select someone to message.</span></div>`}
         </div>
       </div>
     `;
@@ -2345,7 +2345,7 @@
       <div class="card notif-digest-bar">
         <div>
           <strong style="display:block;color:var(--ink);font-size:0.9rem;">Periodic Skill &amp; Activity Updates</strong>
-          <span class="muted" style="font-size:0.78rem;">${prefs.enabled ? `Active · new digest every ${prefs.intervalSec >= 60 ? (prefs.intervalSec / 60) + ' min' : prefs.intervalSec + ' sec'} showing skills and member activities.` : 'Paused — turn on to receive periodic alerts.'}</span>
+          <span class="muted" style="font-size:0.78rem;">${prefs.enabled ? `Active - new digest every ${prefs.intervalSec >= 60 ? (prefs.intervalSec / 60) + ' min' : prefs.intervalSec + ' sec'} showing skills and member activities.` : 'Paused - turn on to receive periodic alerts.'}</span>
         </div>
         <div class="notif-digest-controls">
           <button class="btn btn-mint btn-xs" type="button" id="digest-now-btn">${ico('spark', 'ico-sm')} Send Digest Now</button>
@@ -2399,7 +2399,7 @@
             ${badgeForStatus(u)}
             <span class="badge badge-ink">${esc(u.category)}</span>
             <span class="muted inline-icon" style="font-size:0.82rem;">${ico('pin', 'ico-sm')} ${esc(u.location)}</span>
-            <span class="muted" style="font-size:0.82rem;">· ${S.getConnectedIds(u.id).length} connections</span>
+            <span class="muted" style="font-size:0.82rem;">- ${S.getConnectedIds(u.id).length} connections</span>
           </div>
           <p style="margin:0 0 0.7rem;font-size:0.92rem;">${esc(u.bio)}</p>
           <div class="profile-contact-row">
@@ -2415,7 +2415,7 @@
                 const cnt = S.getEndorsementCount(u.id, sk);
                 const did = S.hasEndorsed(u.id, sk);
                 return isMe
-                  ? `<span class="skill-chip">${esc(sk)}${cnt ? ` · ${cnt}` : ''}</span>`
+                  ? `<span class="skill-chip">${esc(sk)}${cnt ? ` - ${cnt}` : ''}</span>`
                   : `<button class="skill-chip endorse-btn ${did ? 'endorsed' : ''}" type="button" data-action="endorse" data-uid="${esc(u.id)}" data-skill="${esc(sk)}">${did ? ico('check', 'ico-sm') : ico('plus', 'ico-sm')} ${esc(sk)}${cnt ? ` (${cnt})` : ''}</button>`;
               }).join('')}
             </div>
@@ -2663,7 +2663,7 @@
         const postUrl = `${location.origin}${location.pathname}#post-${post.id}`;
         const loc = post.location || (author ? author.location : 'Malawi');
         const contact = post.contact || (author ? (author.phone || author.email) : '');
-        const summary = `${author ? author.name + ' (' + (author.headline || post.category) + ')' : post.category} · ${loc}${contact ? ' · Contact: ' + contact : ''}. ${post.text || ''}`;
+        const summary = `${author ? author.name + ' (' + (author.headline || post.category) + ')' : post.category} - ${loc}${contact ? ' - Contact: ' + contact : ''}. ${post.text || ''}`;
         openSocialShareModal({
           heading: 'Share Post to Social Media',
           title: post.title || `${author ? author.name + ' on ' : ''}LusoLanga`,
@@ -2785,7 +2785,7 @@
           };
           mediaRecorder.start();
           recBtn.classList.add('voice-btn-rec');
-          toast('Recording… click mic again to send.');
+          toast('Recording... click mic again to send.');
         } catch (err) {
           toast('Microphone permission needed for voice notes.');
         }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LusoLanga — Real Local Backend & SQLite Database Server
+LusoLanga - Real Local Backend & SQLite Database Server
 Zero external dependencies (Python 3 stdlib only).
 
 - Serves static PWA files from this directory.
@@ -535,13 +535,16 @@ class LusoLangaHandler(SimpleHTTPRequestHandler):
             email = str(body.get("email") or "").strip().lower()
             name = str(body.get("name") or "").strip()
             password = str(body.get("password") or "")
+            provider = str(body.get("authProvider") or "email")
             if not name or not email:
                 self._send_json(400, {"ok": False, "error": "Name and email are required."})
+                return
+            if provider != "google" and len(password) < 6:
+                self._send_json(400, {"ok": False, "error": "Password must be at least 6 characters."})
                 return
             uid = str(body.get("id") or ("u_" + uuid.uuid4().hex[:10]))
             ts = now_ms()
             pw_hash = hash_password(password) if password else ""
-            provider = str(body.get("authProvider") or "email")
 
             with DB_LOCK:
                 conn = get_conn()
