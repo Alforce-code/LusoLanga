@@ -1554,18 +1554,27 @@
     saveState(state);
   }
 
-  function addComment(postId, text) {
+  function addComment(postId, text, parentId) {
     const me = getCurrentUser();
     const p = state.posts.find(x => x.id === postId);
-    if (!me || !p || !text.trim()) return;
-    p.comments.push({
+    if (!me || !p || !text.trim()) return null;
+    const comment = {
       id: uid('c'),
       authorId: me.id,
       text: text.trim(),
+      parentId: parentId || '',
       createdAt: Date.now()
-    });
+    };
+    p.comments.push(comment);
     pushNotification(p.authorId, me.id, 'comment', `commented: "${text.trim().slice(0, 48)}${text.length > 48 ? '…' : ''}"`, p.id);
+    if (parentId) {
+      const parent = p.comments.find(c => c.id === parentId);
+      if (parent && parent.authorId && parent.authorId !== me.id) {
+        pushNotification(parent.authorId, me.id, 'reply', `replied to your comment: "${text.trim().slice(0, 42)}${text.length > 42 ? '…' : ''}"`, p.id);
+      }
+    }
     saveState(state);
+    return comment;
   }
 
   function toggleSave(postId) {

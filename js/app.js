@@ -99,6 +99,8 @@
   let profileTab = 'posts';
   let activeChatUserId = '';
   let openComments = new Set();
+  let replyTargets = {}; // postId -> {commentId, name}
+  const QUICK_EMOJIS = ['😀','😂','😍','🔥','👏','🙏','❤️','👍','🎉','😮'];
   const blobUrlCache = new Map();
 
   function toast(msg) {
@@ -1030,6 +1032,7 @@
               <button class="icon-btn" type="button" data-nav="messages" aria-label="Messages">${ico('mail')}${unreadMsgs ? `<span class="notif-count">${unreadMsgs}</span>` : ''}</button>
               <button class="icon-btn" type="button" data-nav="notifications" aria-label="Alerts">${ico('bell')}${unread ? `<span class="notif-count">${unread}</span>` : ''}</button>
               <button type="button" data-action="view-profile" data-uid="${esc(me.id)}" style="border:none;background:none;padding:0;">${avatarHtml(me, 'sm')}</button>
+              <button class="icon-btn" type="button" data-action="logout" aria-label="${esc(t('sign_out'))}" title="${esc(t('sign_out'))}">${ico('logout', 'ico-sm')}</button>
             </div>
           </header>
 
@@ -1164,6 +1167,35 @@
         </section>
       ` : ''}
     `;
+  }
+
+  function renderCommentTree(p, me) {
+    const comments = p.comments || [];
+    const byParent = {};
+    comments.forEach(c => {
+      const key = c.parentId || '';
+      (byParent[key] = byParent[key] || []).push(c);
+    });
+    function renderList(parentId, depth) {
+      const list = byParent[parentId] || [];
+      if (!list.length) return '';
+      return list.map(c => {
+        const ca = S.getUser(c.authorId);
+        const kids = renderList(c.id, depth + 1);
+        const indent = depth > 0 ? ' style="margin-left:' + Math.min(depth, 3) * 1.25 + 'rem;"' : '';
+        const replyBtn = depth < 3 ? `<button type="button" class="comment-reply-btn" data-action="reply-comment" data-pid="${esc(p.id)}" data-cid="${esc(c.id)}" data-cname="${esc(ca ? ca.name : 'Member')}">Reply</button>` : '';
+        return `<div class="comment-item"${indent}>
+          ${avatarHtml(ca, 'sm')}
+          <div class="comment-bubble">
+            <strong>${esc(ca ? ca.name : 'Member')} <span class="muted" style="font-weight:400;font-size:0.72rem;">A� ${esc(S.timeAgo(c.createdAt))}</span></strong>
+            <p>${esc(c.text)}</p>
+            <div class="comment-actions">${replyBtn}</div>
+          </div>
+        </div>${kids}`;
+      }).join('');
+    }
+    const html = renderList('', 0);
+    return html || `<div class="muted" style="font-size:0.82rem;padding:0.2rem 0 0.5rem;">No comments yet. Start the conversation.</div>`;
   }
 
   function renderPostCard(p, me) {
@@ -1310,17 +1342,17 @@
         </div>
         ${showComments ? `
           <div class="comments-box">
-            ${p.comments.map(c => {
-              const ca = S.getUser(c.authorId);
-              return `<div class="comment-item">${avatarHtml(ca, 'sm')}<div class="comment-bubble"><strong>${esc(ca ? ca.name : 'Member')} <span class="muted" style="font-weight:400;font-size:0.72rem;">· ${esc(S.timeAgo(c.createdAt))}</span></strong><p>${esc(c.text)}</p></div></div>`;
-            }).join('')}
+            ${renderCommentTree(p, me)}
+            ${replyTargets[p.id] ? `<div class="replying-bar">Replying to <strong>${esc(replyTargets[p.id].name)}</strong> <button type="button" class="reply-cancel" data-action="cancel-reply" data-pid="${esc(p.id)}">Cancel</button></div>` : ''}
+            <div class="emoji-row">
+              ${QUICK_EMOJIS.map(em => `<button type="button" class="emoji-btn" data-action="insert-emoji" data-pid="${esc(p.id)}" data-emoji="${em}">${em}</button>`).join('')}
+            </div>
             <form class="comment-form" data-comment-form="${esc(p.id)}">
               ${avatarHtml(me, 'sm')}
-              <input type="text" required placeholder="Add a comment or ask to collaborate…">
-              <button class="btn btn-mint btn-xs" type="submit">Send</button>
+              <input type="text" id="comment-input-${esc(p.id)}" required placeholder="${replyTargets[p.id] ? 'Write a reply…' : 'Add a comment or ask to collaborate…'}">
+              <button class="btn btn-mint btn-xs" type="submit">${replyTargets[p.id] ? 'Reply' : 'Send'}</button>
             </form>
-          </div>
-        ` : ''}
+          </div>        ` : ''}
       </article>
     `;
   }
@@ -2081,6 +2113,10 @@
           <div><strong style="display:block;color:var(--ink);">Admin &amp; Moderation Console</strong><span class="muted" style="font-size:0.8rem;">Protected console for reviewing reports and verification requests.</span></div>
           <button class="btn btn-dark btn-xs" id="open-admin-btn">${ico('shield', 'ico-sm')} Open Admin</button>
         </div>
+        <div class="settings-row">
+          <div><strong style="display:block;color:var(--ink);">Sign Out</strong><span class="muted" style="font-size:0.8rem;">Log out of this account on this device and return to the home page.</span></div>
+          <button class="btn btn-outline btn-xs" type="button" id="settings-logout-btn">${ico('logout', 'ico-sm')} Log Out</button>
+        </div>
       </div>
     `;
   }
@@ -2615,7 +2651,10 @@
       else if (a === 'message-user') { activeChatUserId = act.dataset.uid; activeView = 'messages'; renderApp(); }
       else if (a === 'select-chat') { activeChatUserId = act.dataset.uid; renderApp(); }
       else if (a === 'react') { S.toggleReaction(act.dataset.pid, act.dataset.rid); renderApp(); }
-      else if (a === 'toggle-comments') { const id = act.dataset.pid; if (openComments.has(id)) openComments.delete(id); else openComments.add(id); renderApp(); }
+      else if (a === 'toggle-comments') { const id = act.dataset.pid; if (openComments.has(id)) { openComments.delete(id); delete replyTargets[id]; } else openComments.add(id); renderApp(); }
+      else if (a === 'reply-comment') { replyTargets[act.dataset.pid] = { commentId: act.dataset.cid, name: act.dataset.cname || 'Member' }; openComments.add(act.dataset.pid); renderApp(); setTimeout(() => { const inp = document.getElementById('comment-input-' + act.dataset.pid); if (inp) { inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 60); }
+      else if (a === 'cancel-reply') { delete replyTargets[act.dataset.pid]; renderApp(); }
+      else if (a === 'insert-emoji') { const inp = document.getElementById('comment-input-' + act.dataset.pid); if (inp) { inp.value = (inp.value || '') + act.dataset.emoji; inp.focus(); } else { toast('Open comments to use emojis.'); } }
       else if (a === 'save-post') { const s = S.toggleSave(act.dataset.pid); toast(s ? 'Saved!' : 'Removed from saved.'); renderApp(); }
       else if (a === 'share-post') {
         const post = S.getState().posts.find(x => x.id === act.dataset.pid);
@@ -2663,9 +2702,14 @@
       form.addEventListener('submit', e => {
         e.preventDefault();
         const inp = form.querySelector('input');
-        S.addComment(form.dataset.commentForm, inp.value);
+        const pid = form.dataset.commentForm;
+        const target = replyTargets[pid];
+        S.addComment(pid, inp.value, target ? target.commentId : '');
+        if (target) delete replyTargets[pid];
         inp.value = '';
         renderApp();
+        const reopen = document.getElementById('comment-input-' + pid);
+        if (reopen) reopen.focus();
       });
     });
 
@@ -2678,13 +2722,22 @@
         const inp = document.getElementById('chat-input');
         const txt = inp.value.trim();
         if (!txt) return;
-        const me = S.getCurrentUser();
-        const partnerId = activeChatUserId;
-        S.sendMessage(partnerId, txt);
+        S.sendMessage(activeChatUserId, txt);
         inp.value = '';
         renderApp();
         const ni = document.getElementById('chat-input');
         if (ni) ni.focus();
+      });
+    }
+    const emojiToggle = document.getElementById('chat-emoji-toggle');
+    const emojiPanel = document.getElementById('chat-emoji-panel');
+    if (emojiToggle && emojiPanel) {
+      emojiToggle.addEventListener('click', () => { emojiPanel.hidden = !emojiPanel.hidden; });
+      emojiPanel.querySelectorAll('[data-chat-emoji]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('chat-input');
+          if (inp) { inp.value = (inp.value || '') + btn.dataset.chatEmoji; inp.focus(); }
+        });
       });
     }
 
@@ -2774,6 +2827,14 @@
     if (expBtn) expBtn.addEventListener('click', () => { S.exportUserData(); toast('Data exported as JSON.'); });
     const openAdm = document.getElementById('open-admin-btn');
     if (openAdm) openAdm.addEventListener('click', () => { activeView = 'admin'; renderApp(); });
+    const settingsLogout = document.getElementById('settings-logout-btn');
+    if (settingsLogout) settingsLogout.addEventListener('click', () => {
+      if (!confirm('Log out of LusoLanga?')) return;
+      stopPeriodicNotifications();
+      S.logout();
+      toast('Signed out.');
+      renderLanding();
+    });
     const admForm = document.getElementById('luso-admin-form');
     if (admForm) admForm.addEventListener('submit', async e => {
       e.preventDefault();
