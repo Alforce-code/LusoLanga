@@ -1164,40 +1164,18 @@
   }
 
   async function syncFromServer() {
-    if (!API_ENABLED) return false;
     try {
-      const hr = await fetch('/api/health', { cache: 'no-store' });
-      if (!hr.ok) return false;
-      const health = await hr.json();
-      backendStatus = {
-        connected: true,
-        engine: health.db || 'sqlite',
-        path: health.dbPath || 'data/lusolanga.db',
-        sizeBytes: health.dbSizeBytes || 0
-      };
-      const sr = await fetch('/api/state', { cache: 'no-store' });
-      if (!sr.ok) return true;
-      const data = await sr.json();
-      if (data && data.state && Array.isArray(data.state.users) && Array.isArray(data.state.posts)) {
-        // Hydrate local state from SQLite database while keeping session user ID
-        state = data.state;
-        backfillSeedDemos(state, createSeedState());
-        if (!Array.isArray(state.authEvents)) state.authEvents = [];
-        try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
-        return true;
-      } else {
-        // Seed empty SQLite DB with initial workspace state
-        await fetch('/api/state', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ state })
-        });
-        return true;
-      }
-    } catch (e) {
-      backendStatus.connected = false;
-      return false;
-    }
+      const me = await fetch('/api/me', { cache: 'no-store' });
+      if (me.status === 401) { setSessionUserId(''); return false; }
+      setSessionUserId((await me.json()).id);
+      const d = await (await fetch('/api/state', { cache: 'no-store' })).json();
+      if (!d.state) { await call('/api/state', { state }); return true; }
+      const next = Object.assign({}, d.state, { messages: state.messages || [], authEvents: [] });
+      const changed = JSON.stringify(next.posts) !== JSON.stringify(state.posts) || next.users.length !== state.users.length;
+      state = next;
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      return changed;
+    } catch (e) { return false; }
   }
 
   function recordLocalAuthEvent(user, eventType) {
@@ -1382,73 +1360,21 @@
   }
 
   // Auth actions
-  function register({ name, email, password, role, category, headline, location, phone, whatsapp, authProvider = 'email' }) {
-    const normEmail = String(email || '').trim().toLowerCase();
-    if (!name || !normEmail) return { ok: false, error: 'Name and email are required.' };
-    if (state.users.some(u => (u.email || '').toLowerCase() === normEmail)) {
-      return { ok: false, error: 'An account with this email already exists. Try signing in.' };
-    }
-    const palette = ['#002050', '#009DA0', '#FF6200', '#003868', '#006E72'];
-    const handle = '@' + name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) + Math.floor(Math.random() * 90 + 10);
-    const cleanPhone = String(phone || whatsapp || '').trim();
-    const user = {
-      id: uid('u'),
-      name: name.trim(),
-      handle,
-      email: normEmail,
-      passwordHash: password ? btoa(unescape(encodeURIComponent('cw::' + password))) : '',
-      role: role || 'talent',
-      status: role === 'employer' ? 'Hiring Talent' : 'Open to Work',
-      category: category || 'Data & Tech',
-      headline: (headline || '').trim() || (role === 'employer' ? 'Employer & Collaborator' : `${category || 'Skilled'} Specialist`),
-      location: (location || '').trim() || 'Malawi',
-      bio: role === 'employer'
-        ? 'Looking to connect with reliable, skilled people on LusoLanga.'
-        : 'Passionate about my craft - reach out to collaborate or hire me!',
-      skills: [category || 'Problem Solving'],
-      avatar: '',
-      avatarColor: palette[state.users.length % palette.length],
-      phone: cleanPhone,
-      whatsapp: String(whatsapp || cleanPhone).replace(/[^+\d]/g, ''),
-      portfolio: '',
-      authProvider,
-      storyImage: '',
-      storyText: '',
-      lastLoginAt: Date.now(),
-      loginCount: 1,
-      createdAt: Date.now()
-    };
-    state.users.unshift(user);
-    recordLocalAuthEvent(user, 'register');
-    setSessionUserId(user.id);
-    welcomeNewUser(user.id);
-    saveState(state);
-    apiPost('/api/auth/register', {
-      id: user.id, name: user.name, handle: user.handle, email: user.email,
-      password: password || '', role: user.role, status: user.status,
-      category: user.category, headline: user.headline, location: user.location,
-      phone: user.phone, whatsapp: user.whatsapp, bio: user.bio,
-      skills: user.skills, services: [], authProvider: user.authProvider
-    });
-    return { ok: true, user };
+  async function call(url, body) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      return await r.json();
+    } catch (e) { return { ok: false, error: 'No connection to the server.' }; }
   }
+  async function signedIn(res) {
+    if (!res.ok) return res;
+    setSessionUserId(res.id);
+    await syncFromServer(); await fetchMessages();
+    return { ok: true, user: getCurrentUser() };
+  }
+  async function register(d) { return signedIn(await call('/api/auth/register', d)); }
 
-  function loginEmail(email, password) {
-    const normEmail = String(email || '').trim().toLowerCase();
-    const user = state.users.find(u => (u.email || '').toLowerCase() === normEmail);
-    if (!user) return { ok: false, error: 'No account found with that email.' };
-    if (user.authProvider !== 'demo' && user.passwordHash) {
-      const check = btoa(unescape(encodeURIComponent('cw::' + (password || ''))));
-      if (check !== user.passwordHash) return { ok: false, error: 'Incorrect password.' };
-    }
-    user.lastLoginAt = Date.now();
-    user.loginCount = (user.loginCount || 0) + 1;
-    recordLocalAuthEvent(user, user.authProvider === 'demo' ? 'demo_login' : 'login');
-    setSessionUserId(user.id);
-    saveState(state);
-    apiPost('/api/auth/login', { email: normEmail, password: password || '' });
-    return { ok: true, user };
-  }
+  async function loginEmail(email, password) { return signedIn(await call('/api/auth/login', { email, password })); }
 
   // Google Sign-In adapter (uses local picker until Firebase / Google Identity Services keys are added)
   function loginWithGoogleProfile({ name, email, role = 'talent', category = 'Data & Tech' }) {
@@ -1477,13 +1403,10 @@
   }
 
   function logout() {
-    const me = getCurrentUser();
-    if (me) {
-      recordLocalAuthEvent(me, 'logout');
-      saveState(state);
-      apiPost('/api/auth/logout', { userId: me.id, name: me.name, email: me.email, provider: me.authProvider || 'email' });
-    }
+    call('/api/auth/logout', {});
     setSessionUserId('');
+    try { localStorage.removeItem(STATE_KEY); } catch (e) {}
+    state = createSeedState();
   }
 
   function updateProfile(userId, patch) {
@@ -1524,19 +1447,7 @@
     return post;
   }
 
-  function votePoll(postId, optIdx) {
-    const me = getCurrentUser();
-    const p = state.posts.find(x => x.id === postId);
-    if (!me || !p || !p.poll || !Array.isArray(p.poll.options)) return false;
-    p.poll.options.forEach(o => {
-      o.votes = (o.votes || []).filter(id => id !== me.id);
-    });
-    if (p.poll.options[optIdx]) {
-      p.poll.options[optIdx].votes.push(me.id);
-    }
-    saveState(state);
-    return true;
-  }
+  async function votePoll(postId, option) { await call('/api/vote', { postId, option }); await syncFromServer(); }
 
   function deletePost(postId) {
     const me = getCurrentUser();
@@ -1547,43 +1458,13 @@
     }
   }
 
-  function toggleReaction(postId, reactionId) {
-    const me = getCurrentUser();
-    const p = state.posts.find(x => x.id === postId);
-    if (!me || !p) return;
-    p.reactions = p.reactions || {};
-    if (p.reactions[me.id] === reactionId) {
-      delete p.reactions[me.id];
-    } else {
-      p.reactions[me.id] = reactionId;
-      const rObj = REACTIONS.find(r => r.id === reactionId);
-      pushNotification(p.authorId, me.id, 'reaction', `reacted "${rObj ? rObj.label : 'Like'}" to your post.`, p.id);
-    }
-    saveState(state);
-  }
+  async function toggleReaction(postId, reaction) { await call('/api/react', { postId, reaction }); await syncFromServer(); }
 
-  function addComment(postId, text, parentId) {
-    const me = getCurrentUser();
-    const p = state.posts.find(x => x.id === postId);
-    if (!me || !p || !text.trim()) return null;
-    const comment = {
-      id: uid('c'),
-      authorId: me.id,
-      text: text.trim(),
-      parentId: parentId || '',
-      createdAt: Date.now()
-    };
-    p.comments.push(comment);
-    pushNotification(p.authorId, me.id, 'comment', `commented: "${text.trim().slice(0, 48)}${text.length > 48 ? '...' : ''}"`, p.id);
-    if (parentId) {
-      const parent = p.comments.find(c => c.id === parentId);
-      if (parent && parent.authorId && parent.authorId !== me.id) {
-        pushNotification(parent.authorId, me.id, 'reply', `replied to your comment: "${text.trim().slice(0, 42)}${text.length > 42 ? '...' : ''}"`, p.id);
-      }
-    }
-    saveState(state);
-    return comment;
+  async function addComment(postId, text, parentId) {
+    if (!text.trim()) return;
+    await call('/api/comment', { postId, text, parentId }); await syncFromServer();
   }
+  async function likeComment(postId, commentId) { await call('/api/comment/like', { postId, commentId }); await syncFromServer(); }
 
   function toggleSave(postId) {
     const me = getCurrentUser();
@@ -1691,26 +1572,10 @@
       .sort((a, b) => a.createdAt - b.createdAt);
   }
 
-  function sendMessage(toId, text, meta = null) {
-    const me = getCurrentUser();
-    if (!me || !toId || toId === me.id || (!String(text || '').trim() && !meta)) return null;
-    const msg = {
-      id: uid('m'),
-      from: me.id,
-      to: toId,
-      text: (text || '').trim(),
-      attachmentType: meta ? meta.type : 'text',
-      localAudioKey: meta && meta.localAudioKey ? meta.localAudioKey : '',
-      read: false,
-      createdAt: Date.now()
-    };
-    if (!Array.isArray(state.messages)) state.messages = [];
-    state.messages.push(msg);
-    const preview = meta && meta.type === 'voice' ? 'sent a voice note.' : `sent you a message: "${(text || '').trim().slice(0, 42)}"`;
-    pushNotification(toId, me.id, 'message', preview, '');
-    saveState(state);
-    apiPost('/api/messages', msg);
-    return msg;
+  async function sendMessage(toId, text) {
+    const res = await call('/api/messages', { to: toId, text });
+    if (res.ok) await fetchMessages();
+    return res;
   }
 
   function markThreadRead(otherId) {
@@ -1730,7 +1595,7 @@
     const me = getCurrentUser();
     if (!API_ENABLED || !me) return false;
     try {
-      const res = await fetch(`/api/messages?userId=${encodeURIComponent(me.id)}`, { cache: 'no-store' });
+      const res = await fetch('/api/messages', { cache: 'no-store' });
       if (!res.ok) return false;
       const data = await res.json();
       if (!data || !Array.isArray(data.messages)) return false;
@@ -1745,6 +1610,7 @@
       (state.messages || []).forEach(m => {
         if (m && m.id && m.id !== 'm_seed_1' && m.id !== 'm_seed_2') byId.set(m.id, m);
       });
+      byId.clear();
       data.messages.forEach(m => byId.set(m.id, m));
 
       const merged = Array.from(byId.values()).sort((a, b) => a.createdAt - b.createdAt);
@@ -2429,6 +2295,7 @@
     deletePost,
     toggleReaction,
     addComment,
+    likeComment,
     toggleSave,
     isSaved,
     connectionStatus,

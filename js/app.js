@@ -212,7 +212,9 @@
     if (msgPollTimer || !S.fetchMessages) return;
     msgPollTimer = setInterval(async () => {
       if (document.hidden || !S.getCurrentUser()) return;
+      const feed = await S.syncFromServer();
       const changed = await S.fetchMessages();
+      if (feed && activeView === 'feed' && !document.querySelector('[data-comment-form] input:focus') && !document.querySelector('video:not([paused])')) renderApp();
       if (!changed) return;
       updateMsgBadges();
       if (activeView === 'messages') {
@@ -382,7 +384,7 @@
             <div><span class="lp-hero-sub">Post real work. Share what you know. Get booked or hired.</span></div>
             <div class="lp-hero-actions">
               <button class="btn btn-mint" type="button" id="lp-hero-start">Get Started ${ico('arrowRight', 'ico-sm')}</button>
-              <button class="btn btn-dark" type="button" id="lp-hero-preview">Browse Feed</button>
+              
             </div>
           </div>
           <div></div>
@@ -500,11 +502,6 @@
     root.querySelector('#lp-login-btn').addEventListener('click', () => { obStep = 2; authTab = 'signin'; renderOnboarding(); });
     root.querySelector('#lp-start-top').addEventListener('click', () => { obStep = 0; renderOnboarding(); });
     root.querySelector('#lp-hero-start').addEventListener('click', () => { obStep = 0; renderOnboarding(); });
-    root.querySelector('#lp-hero-preview').addEventListener('click', () => {
-      S.loginEmail('chisomo@example.mw', '');
-      toast('Exploring live preview as Chisomo Banda.');
-      renderApp();
-    });
     root.querySelectorAll('[data-go-ob]').forEach(b => b.addEventListener('click', () => { obStep = Number(b.dataset.goOb); renderOnboarding(); }));
     root.querySelectorAll('[data-go-auth]').forEach(b => b.addEventListener('click', () => { obStep = 2; authTab = b.dataset.goAuth; renderOnboarding(); }));
   }
@@ -628,15 +625,7 @@
               <p class="muted" style="font-size:0.86rem;margin:0.25rem 0 0;">Takes under a minute to get visible.</p>
             </div>
 
-            <button class="btn btn-google" type="button" id="google-signin-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>
-                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.4 7.3 24 12 24z"/>
-                <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z"/>
-                <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.2 2.6 1.2 6.6l4 3.1c1-2.9 3.6-4.9 6.8-4.9z"/>
-              </svg>
-              Continue with Google
-            </button>
+            
 
             <div class="auth-divider">or email</div>
 
@@ -658,7 +647,7 @@
                   <div class="field"><label for="su-phone">Phone / WhatsApp</label><input class="input" id="su-phone"></div>
                   <div class="field"><label for="su-loc">Location</label><input class="input" id="su-loc"></div>
                 </div>
-                <div class="field"><label for="su-pw">Password</label><input class="input" id="su-pw" type="password" required minlength="6" autocomplete="new-password"></div>
+                <div class="field"><label for="su-pw">Password</label><input class="input" id="su-pw" type="password" required minlength="8" autocomplete="new-password"></div>
                 <button class="btn btn-mint btn-block" type="submit">Create Account</button>
               </form>
             ` : `
@@ -677,7 +666,7 @@
               <span class="ob-dot"></span>
               <span class="ob-dot active"></span>
             </div>
-            <button class="btn btn-soft btn-xs btn-block" type="button" id="demo-explore-btn">Try as guest (Chisomo Banda)</button>
+            
           </div>
         </div>
       </div>
@@ -686,18 +675,12 @@
     root.querySelector('#ob-prev').addEventListener('click', () => { obStep = 1; renderOnboarding(); });
     root.querySelector('#tab-signup').addEventListener('click', () => { authTab = 'signup'; renderOnboarding(); });
     root.querySelector('#tab-signin').addEventListener('click', () => { authTab = 'signin'; renderOnboarding(); });
-    root.querySelector('#google-signin-btn').addEventListener('click', openGoogleModal);
-    root.querySelector('#demo-explore-btn').addEventListener('click', () => {
-      S.loginEmail('chisomo@example.mw', '');
-      toast('Welcome to LusoLanga!');
-      renderApp();
-    });
 
     const suForm = root.querySelector('#signup-form');
     if (suForm) {
-      suForm.addEventListener('submit', e => {
+      suForm.addEventListener('submit', async e => {
         e.preventDefault();
-        const res = S.register({
+        const res = await S.register({
           name: root.querySelector('#su-name').value,
           email: root.querySelector('#su-email').value,
           password: root.querySelector('#su-pw').value,
@@ -715,9 +698,9 @@
 
     const siForm = root.querySelector('#signin-form');
     if (siForm) {
-      siForm.addEventListener('submit', e => {
+      siForm.addEventListener('submit', async e => {
         e.preventDefault();
-        const res = S.loginEmail(root.querySelector('#si-email').value, root.querySelector('#si-pw').value);
+        const res = await S.loginEmail(root.querySelector('#si-email').value, root.querySelector('#si-pw').value);
         if (!res.ok) { root.querySelector('#auth-error').textContent = res.error; return; }
         toast('Welcome back, ' + res.user.name + '!');
         renderApp();
@@ -1189,7 +1172,7 @@
           <div class="comment-bubble">
             <strong>${esc(ca ? ca.name : 'Member')} <span class="muted" style="font-weight:400;font-size:0.72rem;">- ${esc(S.timeAgo(c.createdAt))}</span></strong>
             <p>${esc(c.text)}</p>
-            <div class="comment-actions">${replyBtn}</div>
+            <div class="comment-actions"><button type="button" class="comment-reply-btn" data-action="like-comment" data-pid="${esc(p.id)}" data-cid="${esc(c.id)}">${(c.likes || []).includes(me.id) ? 'Liked' : 'Like'}${(c.likes || []).length ? ' ' + c.likes.length : ''}</button>${replyBtn}</div>
           </div>
         </div>${kids}`;
       }).join('');
@@ -1297,6 +1280,7 @@
       <article class="card post-card type-${esc(p.type)}" id="post-${esc(p.id)}">
         ${mediaHtml}
         <div class="post-content">
+          ${p.authorId !== me.id ? `<button class="btn btn-outline btn-xs" type="button" data-action="message-user" data-uid="${esc(p.authorId)}">Chat</button>` : ''}
           <div class="post-meta-top">
             <div class="post-author-row" data-action="view-profile" data-uid="${esc(p.authorId)}">
               ${avatarHtml(author, 'sm')}
@@ -1715,7 +1699,7 @@
     const certBtn = document.getElementById('ld-cert-btn');
     if (certBtn) certBtn.addEventListener('click', () => openCertificateModal(l, me, inst));
     const qaForm = document.getElementById('ld-qa-form');
-    if (qaForm) qaForm.addEventListener('submit', e => {
+    if (qaForm) qaForm.addEventListener('submit', async e => {
       e.preventDefault();
       S.addLessonQuestion(l.id, document.getElementById('ld-qa-input').value);
       toast('Question posted!');
@@ -2332,7 +2316,7 @@
             return m.attachmentType === 'voice' && m.localAudioKey
               ? `<div class="msg-bubble ${isMe ? 'me' : 'them'}"><div style="font-size:0.72rem;font-weight:700;opacity:0.8;">Voice Note</div><audio class="voice-audio" controls data-blob-key="${esc(m.localAudioKey)}"></audio>${meta}</div>`
               : `<div class="msg-bubble ${isMe ? 'me' : 'them'}">${esc(m.text)}${meta}</div>`;
-          }).join('') : `<div class="chat-empty"><strong style="color:var(--ink);display:block;margin-bottom:0.2rem;">No messages yet</strong><span>Send a direct message to ${esc(partner.name)}.</span></div>`}</div><form class="chat-input-bar" id="chat-form"><button class="icon-btn" type="button" id="voice-rec-btn" title="Record voice note" aria-label="Record voice note">${ico('mic', 'ico-sm')}</button><input class="input" id="chat-input" type="text" required autocomplete="off" placeholder="Write a message..."><button class="btn btn-mint btn-sm" type="submit">${ico('send', 'ico-sm')} Send</button></form>` : `<div class="chat-empty"><span>Select someone to message.</span></div>`}
+          }).join('') : `<div class="chat-empty"><strong style="color:var(--ink);display:block;margin-bottom:0.2rem;">No messages yet</strong><span>Send a direct message to ${esc(partner.name)}.</span></div>`}</div><form class="chat-input-bar" id="chat-form"><input class="input" id="chat-input" type="text" required autocomplete="off" placeholder="Write a message..."><button class="btn btn-mint btn-sm" type="submit">${ico('send', 'ico-sm')} Send</button></form>` : `<div class="chat-empty"><span>Select someone to message.</span></div>`}
         </div>
       </div>
     `;
@@ -2619,7 +2603,7 @@
 
       if (a === 'open-composer') openComposer(act.dataset.preset || '');
       else if (a === 'open-video-lb') openVideoLightbox(act.dataset.pid);
-      else if (a === 'vote-poll') { S.votePoll(act.dataset.pid, Number(act.dataset.oidx)); toast('Vote recorded!'); renderApp(); }
+      else if (a === 'vote-poll') { S.votePoll(act.dataset.pid, Number(act.dataset.oidx)); toast('Vote recorded!'); setTimeout(renderApp, 600); }
       else if (a === 'expand-post') { expandedPosts.add(act.dataset.pid); renderApp(); }
       else if (a === 'filter-tag') { searchQuery = act.dataset.tag; activeFilter = 'all'; activeView = 'feed'; window.scrollTo({ top: 0 }); renderApp(); }
       else if (a === 'open-opp-creator') openOppCreator();
@@ -2650,11 +2634,12 @@
       else if (a === 'remove-conn') { S.removeConnection(act.dataset.uid); renderApp(); }
       else if (a === 'message-user') { activeChatUserId = act.dataset.uid; activeView = 'messages'; renderApp(); }
       else if (a === 'select-chat') { activeChatUserId = act.dataset.uid; renderApp(); }
-      else if (a === 'react') { S.toggleReaction(act.dataset.pid, act.dataset.rid); renderApp(); }
+      else if (a === 'react') { S.toggleReaction(act.dataset.pid, act.dataset.rid).then(renderApp); }
       else if (a === 'toggle-comments') { const id = act.dataset.pid; if (openComments.has(id)) { openComments.delete(id); delete replyTargets[id]; } else openComments.add(id); renderApp(); }
       else if (a === 'reply-comment') { replyTargets[act.dataset.pid] = { commentId: act.dataset.cid, name: act.dataset.cname || 'Member' }; openComments.add(act.dataset.pid); renderApp(); setTimeout(() => { const inp = document.getElementById('comment-input-' + act.dataset.pid); if (inp) { inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 60); }
       else if (a === 'cancel-reply') { delete replyTargets[act.dataset.pid]; renderApp(); }
       else if (a === 'insert-emoji') { const inp = document.getElementById('comment-input-' + act.dataset.pid); if (inp) { inp.value = (inp.value || '') + act.dataset.emoji; inp.focus(); } else { toast('Open comments to use emojis.'); } }
+      else if (a === 'like-comment') { S.likeComment(act.dataset.pid, act.dataset.cid).then(renderApp); }
       else if (a === 'save-post') { const s = S.toggleSave(act.dataset.pid); toast(s ? 'Saved!' : 'Removed from saved.'); renderApp(); }
       else if (a === 'share-post') {
         const post = S.getState().posts.find(x => x.id === act.dataset.pid);
@@ -2699,12 +2684,13 @@
 
   function bindDynamicForms() {
     document.querySelectorAll('[data-comment-form]').forEach(form => {
-      form.addEventListener('submit', e => {
+      form.addEventListener('submit', async e => {
         e.preventDefault();
         const inp = form.querySelector('input');
         const pid = form.dataset.commentForm;
         const target = replyTargets[pid];
-        S.addComment(pid, inp.value, target ? target.commentId : '');
+        const done = await S.addComment(pid, inp.value, target ? target.commentId : '');
+        if (done && done.ok === false) { toast(done.error); return; }
         if (target) delete replyTargets[pid];
         inp.value = '';
         renderApp();
@@ -2717,12 +2703,13 @@
     if (chatForm) {
       const scroller = document.getElementById('chat-scroll');
       if (scroller) scroller.scrollTop = scroller.scrollHeight;
-      chatForm.addEventListener('submit', e => {
+      chatForm.addEventListener('submit', async e => {
         e.preventDefault();
         const inp = document.getElementById('chat-input');
         const txt = inp.value.trim();
         if (!txt) return;
-        S.sendMessage(activeChatUserId, txt);
+        const done = await S.sendMessage(activeChatUserId, txt);
+        if (done && done.ok === false) { toast(done.error); return; }
         inp.value = '';
         renderApp();
         const ni = document.getElementById('chat-input');
