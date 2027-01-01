@@ -1,5 +1,7 @@
 /* ==========================================================================
-   LusoLanga - Match Engine, Share Matrix & Admin Verification
+   LusoLanga - Skill Match Engine & Profile Share Matrix
+   Note: Admin authentication is enforced exclusively server-side on Supabase
+   via public.is_admin() and SECURITY DEFINER RPCs. No client passcode exists.
    ========================================================================== */
 
 (function (root) {
@@ -8,7 +10,7 @@
   // Pure deterministic Skill Match Engine with transparent breakdown
   function computeMatchDetails(opp, user) {
     if (!opp || !user) {
-      return { score: 50, matched: [], missing: [], categoryMatch: false, locationMatch: false };
+      return { score: 40, matched: [], missing: [], categoryMatch: false, locationMatch: false };
     }
     const uSkills = (user.skills || []).map(s => String(s).trim()).filter(Boolean);
     const uLower = uSkills.map(s => s.toLowerCase());
@@ -25,12 +27,16 @@
 
     const categoryMatch = String(opp.category || '').toLowerCase() === String(user.category || '').toLowerCase();
     const oLoc = String(opp.location || '').toLowerCase();
-    const uLoc = String(user.location || '').toLowerCase().split(',')[0].trim();
-    const locationMatch = oLoc.includes('remote') || (uLoc && oLoc.includes(uLoc));
+    const uParts = String(user.location || '')
+      .toLowerCase()
+      .split(',')
+      .map(p => p.trim())
+      .filter(p => p && p !== 'mw' && p !== 'malawi');
+    const locationMatch = oLoc.includes('remote') || uParts.some(p => oLoc.includes(p));
 
-    let score = 25;
+    let score = 20;
     if (categoryMatch) score += 25;
-    if (locationMatch) score += 10;
+    if (locationMatch) score += 15;
     if (oSkills.length) {
       score += Math.round((matched.length / oSkills.length) * 39);
     } else {
@@ -38,7 +44,7 @@
     }
 
     return {
-      score: Math.min(99, Math.max(30, score)),
+      score: Math.min(99, Math.max(25, score)),
       matched,
       missing,
       categoryMatch,
@@ -53,8 +59,9 @@
     const pad = 12;
     const total = size * cell + pad * 2;
     let h = 2166136261;
-    for (let i = 0; i < seedText.length; i++) {
-      h ^= seedText.charCodeAt(i);
+    const str = String(seedText || 'lusolanga');
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
       h = Math.imul(h, 16777619);
     }
     let rects = '';
@@ -79,75 +86,62 @@
         }
       }
     }
-    return `<svg viewBox="0 0 ${total} ${total}" width="180" height="180" role="img" aria-label="Profile share code" style="border-radius:14px;border:1px solid #E2E6EA;background:#FFFFFF;margin:0 auto;">${rects}</svg>`;
+    return `<svg viewBox="0 0 ${total} ${total}" width="180" height="180" role="img" aria-label="Profile share code" style="border-radius:14px;border:1px solid #EAE3D2;background:#FFFFFF;margin:0 auto;">${rects}</svg>`;
   }
 
-  // SHA-256 salted admin preview gate (mirrors server-side public.is_admin() in production)
-  const ADMIN_DEFAULT_HASH = '8e6feac931072ec4f68d3d955ca21596bd0f1903233ba210ac01d650ca0bd072'; // SHA-256('luso::LUSO@Admin2026')
-  function sha256Sync(ascii) {
-    function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
-    const maxW = Math.pow(2, 32);
-    let i, j, res = '';
-    const words = [];
-    const bitLen = ascii.length * 8;
-    const hash = sha256Sync.h = sha256Sync.h || [];
-    const k = sha256Sync.k = sha256Sync.k || [];
-    let pc = k.length;
-    const comp = {};
-    for (let cand = 2; pc < 64; cand++) {
-      if (!comp[cand]) {
-        for (i = 0; i < 313; i += cand) comp[i] = cand;
-        hash[pc] = (Math.pow(cand, 0.5) * maxW) | 0;
-        k[pc++] = (Math.pow(cand, 1 / 3) * maxW) | 0;
+  // Client-side image compression for slow mobile data (max 1280px, JPEG ~0.78)
+  function compressImage(file, maxDim = 1280, quality = 0.78) {
+    return new Promise(resolve => {
+      if (!file || !file.type || !file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
+        resolve(file);
+        return;
       }
-    }
-    ascii += '\x80';
-    while (ascii.length % 64 - 56) ascii += '\x00';
-    for (i = 0; i < ascii.length; i++) {
-      j = ascii.charCodeAt(i);
-      words[i >> 2] |= j << ((3 - i) % 4) * 8;
-    }
-    words[words.length] = (bitLen / maxW) | 0;
-    words[words.length] = bitLen;
-    let h = hash.slice(0, 8);
-    for (j = 0; j < words.length;) {
-      const w = words.slice(j, j += 16);
-      const old = h.slice(0);
-      for (i = 0; i < 64; i++) {
-        const w15 = w[i - 15], w2 = w[i - 2];
-        const a = h[0], e = h[4];
-        const t1 = h[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & h[5]) ^ ((~e) & h[6])) + k[i] +
-          (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
-        const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
-        h = [(t1 + t2) | 0].concat(h);
-        h[4] = (h[4] + t1) | 0;
-        h.length = 8;
+      if (typeof document === 'undefined' || typeof Image === 'undefined') {
+        resolve(file);
+        return;
       }
-      for (i = 0; i < 8; i++) h[i] = (h[i] + old[i]) | 0;
-    }
-    for (i = 0; i < 8; i++) for (j = 3; j + 1; j--) {
-      const b = (h[i] >> (j * 8)) & 255;
-      res += (b < 16 ? '0' : '') + b.toString(16);
-    }
-    return res;
-  }
-
-  async function verifyAdminPass(passcode) {
-    const salted = 'luso::' + String(passcode || '');
-    if (root.crypto && root.crypto.subtle && root.TextEncoder) {
-      try {
-        const buf = await root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(salted));
-        const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-        return hex === ADMIN_DEFAULT_HASH;
-      } catch (e) {}
-    }
-    return sha256Sync(unescape(encodeURIComponent(salted))) === ADMIN_DEFAULT_HASH;
+      const readerUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (!w || !h || (w <= maxDim && h <= maxDim && file.size < 350 * 1024)) {
+            URL.revokeObjectURL(readerUrl);
+            resolve(file);
+            return;
+          }
+          const scale = Math.min(1, maxDim / Math.max(w, h));
+          w = Math.round(w * scale);
+          h = Math.round(h * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob(blob => {
+            URL.revokeObjectURL(readerUrl);
+            if (blob && blob.size < file.size) {
+              const name = (file.name || 'image').replace(/\.[^.]+$/, '') + '.jpg';
+              resolve(new File([blob], name, { type: 'image/jpeg', lastModified: Date.now() }));
+            } else {
+              resolve(file);
+            }
+          }, 'image/jpeg', quality);
+        } catch (e) {
+          URL.revokeObjectURL(readerUrl);
+          resolve(file);
+        }
+      };
+      img.onerror = () => { URL.revokeObjectURL(readerUrl); resolve(file); };
+      img.src = readerUrl;
+    });
   }
 
   const exported = {
     computeMatchDetails,
     buildShareMatrixSvg,
-    verifyAdminPass
+    compressImage
   };
 
   root.LusoAdapters = exported;

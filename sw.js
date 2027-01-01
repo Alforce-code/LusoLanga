@@ -1,9 +1,9 @@
 /* ==========================================================================
-   LusoLanga - Service Worker
-   Caches app shell so visitors on slow/intermittent connections load fast.
+   LusoLanga - Service Worker (v15)
+   Fast shell caching for slow mobile data; never caches Supabase API calls.
    ========================================================================== */
 
-const CACHE_NAME = 'lusolanga-shell-v14';
+const CACHE_NAME = 'lusolanga-shell-v15';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -13,8 +13,8 @@ const CORE_ASSETS = [
   './js/i18n.js',
   './js/adapters.js',
   './js/store.js',
-  './js/app.js',
   './js/cloud.js',
+  './js/app.js',
   './assets/lusolanga-logo.png',
   './assets/lusolanga-icon.png'
 ];
@@ -39,13 +39,15 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Navigation: network-first, fallback to cached app shell
+  // Navigation: network-first, fallback to cached shell
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
         .then(res => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('./index.html', clone));
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', clone));
+          }
           return res;
         })
         .catch(() => caches.match('./index.html'))
@@ -53,7 +55,24 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for static assets so updates arrive promptly; fallback to cache offline
+  // Static images/media: cache-first with background refresh to save mobile data
+  if (url.pathname.includes('/assets/')) {
+    event.respondWith(
+      caches.match(event.request).then(cached => {
+        const fetched = fetch(event.request).then(res => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          }
+          return res;
+        }).catch(() => cached);
+        return cached || fetched;
+      })
+    );
+    return;
+  }
+
+  // JS/CSS: network-first so updates arrive fast; offline fallback to cache
   event.respondWith(
     fetch(event.request)
       .then(res => {
@@ -64,5 +83,17 @@ self.addEventListener('fetch', event => {
         return res;
       })
       .catch(() => caches.match(event.request))
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const client of list) {
+        if ('focus' in client) return client.focus();
+      }
+      return self.clients.openWindow('./index.html');
+    })
   );
 });

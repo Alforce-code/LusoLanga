@@ -1025,6 +1025,8 @@
       verificationRequests: [], // { id, userId, note, status, createdAt }
       blockedByUser: {},      // { userId: [blockedUserId] }
       savedOppsByUser: {},    // { userId: [oppId] }
+      follows: [],
+      stories: [],
       endorsements: {
         u_chisomo: { 'Data Cleaning': ['u_kelvin', 'u_grace'], 'Power BI': ['u_grace'] },
         u_tandi: { 'Gel Extensions': ['u_grace', 'u_maya'] },
@@ -1116,6 +1118,8 @@
           if (!Array.isArray(parsed.verificationRequests)) parsed.verificationRequests = [];
           if (!parsed.blockedByUser) parsed.blockedByUser = {};
           if (!parsed.savedOppsByUser) parsed.savedOppsByUser = {};
+          if (!Array.isArray(parsed.follows)) parsed.follows = [];
+          if (!Array.isArray(parsed.stories)) parsed.stories = [];
           if (!parsed.endorsements) parsed.endorsements = seed.endorsements;
           if (!parsed.enrollmentsByUser || typeof parsed.enrollmentsByUser !== 'object') parsed.enrollmentsByUser = {};
           if (!Array.isArray(parsed.authEvents)) parsed.authEvents = [];
@@ -2118,12 +2122,15 @@
       if (raw) {
         const p = JSON.parse(raw);
         return {
-          enabled: p.enabled !== false,
-          intervalSec: Number(p.intervalSec) >= 15 ? Number(p.intervalSec) : 45
+          messages: p.messages !== false,
+          jobs: p.jobs !== false,
+          social: p.social !== false,
+          bookings: p.bookings !== false,
+          browser: p.browser === true
         };
       }
     } catch (e) {}
-    return { enabled: true, intervalSec: 45 };
+    return { messages: true, jobs: true, social: true, bookings: true, browser: false };
   }
 
   function saveNotifPrefs(patch) {
@@ -2208,28 +2215,8 @@
   }
 
   function pushPeriodicDigest() {
-    const me = getCurrentUser();
-    if (!me) return null;
-    const pool = buildDigestPool(me);
-    if (!pool.length) return null;
-    const pick = pool[digestCursor % pool.length];
-    digestCursor += 1;
-
-    const notif = {
-      id: uid('n'),
-      userId: me.id,
-      actorId: pick.actorId,
-      type: pick.type,
-      title: pick.title,
-      text: pick.text,
-      postId: pick.postId || '',
-      read: false,
-      createdAt: Date.now()
-    };
-    state.notifications.unshift(notif);
-    state.notifications = state.notifications.slice(0, 80);
-    saveState(state);
-    return { notif, actor: getUser(pick.actorId) };
+    // Disabled intentionally: no fake or manipulative notifications.
+    return null;
   }
 
   // Utilities
