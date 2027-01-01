@@ -1308,6 +1308,10 @@ h1, h2, h3, h4 { font-family: var(--font-sans); color: var(--ink); margin: 0; le
 .chat-thread-btn:hover { background: var(--bg-mist); }
 .chat-thread-btn.active { background: var(--mint-soft); border-left: 3px solid var(--ink); padding-left: calc(0.95rem - 3px); }
 .chat-thread-preview { display: block; font-size: 0.74rem; color: var(--slate-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-thread-meta { display:flex; flex-direction:column; align-items:flex-end; gap:0.22rem; flex-shrink:0; }
+.chat-thread-time { font-size:0.66rem; color:var(--slate-400); white-space:nowrap; }
+.chat-mobile-back { display:none; border:none; background:transparent; color:var(--ink); padding:0.35rem; cursor:pointer; }
+.msg-retry { border:none; background:transparent; color:inherit; font-size:0.68rem; font-weight:800; text-decoration:underline; cursor:pointer; padding:0; }
 .chat-pane { display: flex; flex-direction: column; min-height: 480px; background: var(--bg-mist); }
 .chat-head { padding: 0.82rem 1rem; border-bottom: 1px solid var(--slate-200); display: flex; align-items: center; gap: 0.7rem; background: #FFFFFF; }
 .chat-messages { flex: 1; padding: 1.1rem; overflow-y: auto; max-height: 430px; min-height: 320px; display: flex; flex-direction: column; gap: 0.55rem; background: var(--bg-mist); }
@@ -1318,6 +1322,16 @@ h1, h2, h3, h4 { font-family: var(--font-sans); color: var(--ink); margin: 0; le
 .chat-input-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.78rem 0.9rem; border-top: 1px solid var(--slate-200); background: #FFFFFF; }
 .chat-input-bar .input { flex: 1; border-radius: var(--r-pill); padding: 0.64rem 1rem; background: var(--bg-mist); border-color: var(--slate-200); }
 .chat-input-bar .input:focus { background: #FFFFFF; border-color: var(--ink); }
+
+@media (max-width: 759px) {
+  .chat-shell.chat-mobile-selected .chat-list { display:none; }
+  .chat-mobile-back { display:inline-flex; }
+  .chat-shell { min-height:calc(100vh - 180px); }
+  .chat-list { max-height:calc(100vh - 180px); border-right:none; }
+  .chat-pane { min-height:calc(100vh - 180px); }
+  .chat-messages { max-height:none; }
+  .chat-input-bar { position:sticky; bottom:0; }
+}
 
 /* Profile */
 .profile-banner { height: 112px; background: var(--hero-slate); border-radius: var(--r-lg) var(--r-lg) 0 0; }

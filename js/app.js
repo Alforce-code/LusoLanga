@@ -98,6 +98,7 @@
   let viewingUserId = '';
   let profileTab = 'posts';
   let activeChatUserId = '';
+  let activeConversationId = '';
   let openComments = new Set();
   let replyTargets = {}; // postId -> {commentId, name}
   const QUICK_EMOJIS = ['😀','😂','😍','🔥','👏','🙏','❤️','👍','🎉','😮'];
@@ -214,7 +215,7 @@
       if (document.hidden || !S.getCurrentUser()) return;
       const feed = await S.syncFromServer();
       const changed = await S.fetchMessages();
-      if (feed && activeView === 'feed' && !document.querySelector('[data-comment-form] input:focus') && !document.querySelector('video:not([paused])')) renderApp();
+      if (feed && activeView === 'feed' && !document.querySelector('[data-comment-form] input:focus') && !Array.from(document.querySelectorAll('video')).some(v => !v.paused)) renderApp();
       if (!changed) return;
       updateMsgBadges();
       if (activeView === 'messages') {
@@ -706,36 +707,6 @@
         renderApp();
       });
     }
-  }
-
-  function openGoogleModal() {
-    openModal(`
-      <div class="modal-head">
-        <h2>Continue with Google</h2>
-        <button class="icon-btn" type="button" data-close-modal aria-label="Close">${ico('close', 'ico-sm')}</button>
-      </div>
-      <p class="muted" style="font-size:0.86rem;margin-top:0;">Enter your Google details to jump straight into LusoLanga.</p>
-      <form id="google-form">
-        <div class="field"><label for="g-name">Display name</label><input class="input" id="g-name" required placeholder="Full name"></div>
-        <div class="field"><label for="g-email">Google email</label><input class="input" id="g-email" type="email" required placeholder="you@gmail.com"></div>
-        <div class="grid-form-2">
-          <div class="field"><label for="g-role">Role</label><select class="select" id="g-role"><option value="talent">Talent / Creator</option><option value="employer">Employer / Hiring</option></select></div>
-          <div class="field"><label for="g-cat">Main field</label><select class="select" id="g-cat">${S.CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
-        </div>
-        <button class="btn btn-mint btn-block" type="submit">Continue to LusoLanga</button>
-      </form>
-    `);
-    document.getElementById('google-form').addEventListener('submit', e => {
-      e.preventDefault();
-      const res = S.loginWithGoogleProfile({
-        name: document.getElementById('g-name').value.trim(),
-        email: document.getElementById('g-email').value.trim(),
-        role: document.getElementById('g-role').value,
-        category: document.getElementById('g-cat').value
-      });
-      closeModal();
-      if (res.ok) { toast('Signed in as ' + res.user.name); renderApp(); }
-    });
   }
 
   function openModal(html, customBoxClass = '') {
@@ -1695,7 +1666,7 @@
     const enrollBtn = document.getElementById('ld-enroll-btn');
     if (enrollBtn) enrollBtn.addEventListener('click', () => { const now = S.toggleEnroll(l.id); toast(now ? 'Enrolled!' : 'Unenrolled.'); openLessonDetail(l.id); renderApp(); });
     const msgBtn = document.getElementById('ld-msg-btn');
-    if (msgBtn) msgBtn.addEventListener('click', () => { closeModal(); activeChatUserId = l.instructorId; activeView = 'messages'; renderApp(); });
+    if (msgBtn) msgBtn.addEventListener('click', () => { closeModal(); openPrivateChat(l.instructorId); });
     const certBtn = document.getElementById('ld-cert-btn');
     if (certBtn) certBtn.addEventListener('click', () => openCertificateModal(l, me, inst));
     const qaForm = document.getElementById('ld-qa-form');
@@ -2272,6 +2243,16 @@
   // =========================================================================
   // Connections, Messages (Polished), Notifications
   // =========================================================================
+  async function openPrivateChat(userId) {
+    if (!userId) return;
+    const res = S.openConversation ? await S.openConversation(userId) : { ok: true };
+    if (!res.ok) { toast(res.error || 'Could not open this conversation.'); return; }
+    activeChatUserId = userId;
+    activeConversationId = res.conversationId || activeConversationId;
+    activeView = 'messages';
+    renderApp();
+  }
+
   function renderNetwork(me) {
     const incoming = S.getIncomingRequests(me.id);
     const connectedIds = S.getConnectedIds(me.id);
@@ -2284,37 +2265,57 @@
   }
 
   function renderMessages(me) {
-    const others = S.getState().users.filter(u => u.id !== me.id);
-    if (!activeChatUserId || !others.some(u => u.id === activeChatUserId)) activeChatUserId = others[0] ? others[0].id : '';
+    const conversations = S.getConversations ? S.getConversations() : (S.getState().conversations || []);
+    const conversationUserIds = new Set(conversations.map(c => c.participantId));
+    const others = S.getState().users.filter(u => u.id !== me.id && conversationUserIds.has(u.id));
+    if (!activeChatUserId || !others.some(u => u.id === activeChatUserId)) {
+      activeChatUserId = others[0] ? others[0].id : '';
+    }
     const partner = S.getUser(activeChatUserId);
-    if (partner) S.markThreadRead(partner.id);
-    const msgs = partner ? S.getThread(partner.id) : [];
+    if (partner) {
+      S.markThreadRead(partner.id);
+      const conversation = conversations.find(c => c.participantId === partner.id);
+      if (conversation) activeConversationId = conversation.id;
+    }
+    const msgs = partner ? (S.getState().messages || [])
+      .filter(m => m.conversationId
+        ? m.conversationId === activeConversationId
+        : ((m.from === me.id && m.to === partner.id) || (m.from === partner.id && m.to === me.id)))
+      .sort((a, b) => a.createdAt - b.createdAt) : [];
     const lastMsgFor = uid => {
+      const conversation = conversations.find(c => c.participantId === uid);
       const th = (S.getState().messages || [])
-        .filter(m => (m.from === me.id && m.to === uid) || (m.from === uid && m.to === me.id))
+        .filter(m => conversation
+          ? m.conversationId === conversation.id
+          : ((m.from === me.id && m.to === uid) || (m.from === uid && m.to === me.id)))
         .sort((a, b) => b.createdAt - a.createdAt);
       return th[0] || null;
     };
     return `
-      <div class="card chat-shell">
+      <div class="card chat-shell ${partner ? 'chat-mobile-selected' : ''}">
         <div class="chat-list">
           <div class="chat-list-head">Messages</div>
-          ${others.map(u => {
-            const unreadFrom = S.getUnreadFrom(u.id);
+          ${others.length ? others.map(u => {
+            const conversation = conversations.find(c => c.participantId === u.id);
+            const unreadFrom = conversation ? conversation.unreadCount : S.getUnreadFrom(u.id);
             const last = lastMsgFor(u.id);
             const preview = last
               ? (last.attachmentType === 'voice' ? 'Voice note' : (last.from === me.id ? 'You: ' : '') + last.text)
-              : u.category;
-            return `<button class="chat-thread-btn ${u.id === activeChatUserId ? 'active' : ''}" type="button" data-action="select-chat" data-uid="${esc(u.id)}">${avatarHtml(u, 'sm')}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:0.86rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.name)}</strong><span class="chat-thread-preview">${esc(preview)}</span></div>${unreadFrom ? `<span class="snav-count">${unreadFrom}</span>` : ''}</button>`;
-          }).join('')}
+              : 'Start a conversation';
+            const time = last ? `<span class="chat-thread-time">${esc(S.timeAgo(last.createdAt))}</span>` : '';
+            return `<button class="chat-thread-btn ${u.id === activeChatUserId ? 'active' : ''}" type="button" data-action="select-chat" data-uid="${esc(u.id)}">${avatarHtml(u, 'sm')}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:0.86rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.name)}</strong><span class="chat-thread-preview">${esc(preview)}</span></div><div class="chat-thread-meta">${time}${unreadFrom ? `<span class="snav-count">${unreadFrom}</span>` : ''}</div></button>`;
+          }).join('') : `<div class="chat-empty"><strong>No conversations yet</strong><span>Open a profile and select Chat to start one.</span></div>`}
         </div>
         <div class="chat-pane">
-          ${partner ? `<div class="chat-head">${avatarHtml(partner, 'sm')}<div style="cursor:pointer;flex:1;min-width:0;" data-action="view-profile" data-uid="${esc(partner.id)}"><strong style="display:block;font-size:0.94rem;color:var(--ink);">${esc(partner.name)}</strong><span class="muted" style="font-size:0.75rem;">${esc(partner.headline)} - ${esc(partner.location || 'Malawi')}</span></div><button class="btn btn-outline btn-xs" type="button" data-action="view-profile" data-uid="${esc(partner.id)}">Profile</button></div><div class="chat-messages" id="chat-scroll">${msgs.length ? msgs.map(m => {
+          ${partner ? `<div class="chat-head"><button class="chat-mobile-back" type="button" data-action="close-chat" aria-label="Back">${ico('back')}</button>${avatarHtml(partner, 'sm')}<div style="cursor:pointer;flex:1;min-width:0;" data-action="view-profile" data-uid="${esc(partner.id)}"><strong style="display:block;font-size:0.94rem;color:var(--ink);">${esc(partner.name)}</strong><span class="muted" style="font-size:0.75rem;">${esc(partner.headline)} - ${esc(partner.location || 'Malawi')}</span></div><button class="btn btn-outline btn-xs" type="button" data-action="view-profile" data-uid="${esc(partner.id)}">Profile</button></div><div class="chat-messages" id="chat-scroll">${msgs.length ? msgs.map(m => {
             const isMe = m.from === me.id;
             const timeStr = new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            const meta = `<div class="msg-meta"><span>${timeStr}</span>${isMe ? ico(m.read ? 'checkDouble' : 'check', 'ico-sm') : ''}</div>`;
-            return m.attachmentType === 'voice' && m.localAudioKey
-              ? `<div class="msg-bubble ${isMe ? 'me' : 'them'}"><div style="font-size:0.72rem;font-weight:700;opacity:0.8;">Voice Note</div><audio class="voice-audio" controls data-blob-key="${esc(m.localAudioKey)}"></audio>${meta}</div>`
+            const statusIcon = m.status === 'failed'
+              ? `<button class="msg-retry" type="button" data-action="retry-message" data-mid="${esc(m.id)}" data-uid="${esc(partner.id)}">Retry</button>`
+              : (m.status === 'pending' ? '<span>Pending</span>' : ico(m.read ? 'checkDouble' : (m.delivered ? 'checkDouble' : 'check'), 'ico-sm'));
+            const meta = `<div class="msg-meta"><span>${timeStr}</span>${isMe ? statusIcon : ''}</div>`;
+            return m.attachmentType === 'voice'
+              ? `<div class="msg-bubble ${isMe ? 'me' : 'them'}"><div style="font-size:0.72rem;font-weight:700;opacity:0.8;">Voice Note</div><audio class="voice-audio" controls ${m.attachmentUrl ? `src="${esc(m.attachmentUrl)}"` : `data-blob-key="${esc(m.localKey || '')}"`}></audio>${meta}</div>`
               : `<div class="msg-bubble ${isMe ? 'me' : 'them'}">${esc(m.text)}${meta}</div>`;
           }).join('') : `<div class="chat-empty"><strong style="color:var(--ink);display:block;margin-bottom:0.2rem;">No messages yet</strong><span>Send a direct message to ${esc(partner.name)}.</span></div>`}</div><form class="chat-input-bar" id="chat-form"><input class="input" id="chat-input" type="text" required autocomplete="off" placeholder="Write a message..."><button class="btn btn-mint btn-sm" type="submit">${ico('send', 'ico-sm')} Send</button></form>` : `<div class="chat-empty"><span>Select someone to message.</span></div>`}
         </div>
@@ -2484,7 +2485,9 @@
       } else if (vidUrl) { mediaType = 'video-link'; mediaSrc = vidUrl; }
       const pollLines = (document.getElementById('cp-poll').value || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 4);
       const poll = pollLines.length >= 2 ? { options: pollLines.map(label => ({ label, votes: [] })) } : null;
-      S.createPost({
+      const submit = e.target.querySelector('[type="submit"]');
+      if (submit) submit.disabled = true;
+      const res = await S.createPost({
         type: document.getElementById('cp-type').value,
         category: document.getElementById('cp-cat').value,
         title: document.getElementById('cp-title').value,
@@ -2494,6 +2497,7 @@
         tags: document.getElementById('cp-tags').value.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean).slice(0, 6),
         mediaType, mediaSrc, localMediaKey, poll
       });
+      if (!res || !res.ok) { if (submit) submit.disabled = false; toast((res && res.error) || 'Post failed.'); return; }
       closeModal(); activeView = 'feed'; activeFilter = 'all'; toast('Post published!'); renderApp();
     });
   }
@@ -2542,7 +2546,9 @@
         services
       };
       if (pendingAvatar) { const key = 'avatar_' + me.id + '_' + Date.now().toString(36); await S.saveBlob(key, pendingAvatar); patch.localAvatarKey = key; }
-      S.updateProfile(me.id, patch); closeModal(); toast('Profile updated!'); renderApp();
+      const res = await S.updateProfile(me.id, patch);
+      if (!res.ok) { toast(res.error); return; }
+      closeModal(); toast('Profile updated!'); renderApp();
     });
   }
 
@@ -2564,7 +2570,7 @@
       </div>
     `, 'story-viewer-card');
     document.getElementById('story-view-profile').addEventListener('click', () => { closeModal(); viewingUserId = u.id; activeView = 'profile'; renderApp(); });
-    document.getElementById('story-msg').addEventListener('click', () => { closeModal(); activeChatUserId = u.id; activeView = 'messages'; renderApp(); });
+    document.getElementById('story-msg').addEventListener('click', () => { closeModal(); openPrivateChat(u.id); });
   }
 
   // Event Binding
@@ -2603,7 +2609,7 @@
 
       if (a === 'open-composer') openComposer(act.dataset.preset || '');
       else if (a === 'open-video-lb') openVideoLightbox(act.dataset.pid);
-      else if (a === 'vote-poll') { S.votePoll(act.dataset.pid, Number(act.dataset.oidx)); toast('Vote recorded!'); setTimeout(renderApp, 600); }
+      else if (a === 'vote-poll') { S.votePoll(act.dataset.pid, Number(act.dataset.oidx)).then(res => { toast(res.ok ? 'Vote recorded!' : res.error); renderApp(); }); }
       else if (a === 'expand-post') { expandedPosts.add(act.dataset.pid); renderApp(); }
       else if (a === 'filter-tag') { searchQuery = act.dataset.tag; activeFilter = 'all'; activeView = 'feed'; window.scrollTo({ top: 0 }); renderApp(); }
       else if (a === 'open-opp-creator') openOppCreator();
@@ -2621,7 +2627,7 @@
       else if (a === 'open-lesson-creator') openLessonCreator();
       else if (a === 'open-lesson') openLessonDetail(act.dataset.lid);
       else if (a === 'delete-lesson') { if (confirm('Delete this lesson?')) { S.deleteLesson(act.dataset.lid); toast('Deleted.'); renderApp(); } }
-      else if (a === 'contact-instructor') { const l = S.getLesson(act.dataset.lid); if (l) { activeChatUserId = l.instructorId; activeView = 'messages'; renderApp(); } }
+      else if (a === 'contact-instructor') { const l = S.getLesson(act.dataset.lid); if (l) openPrivateChat(l.instructorId); }
       else if (a === 'book-service') { openBookingModal(act.dataset.uid, act.dataset.stitle, act.dataset.sprice || 'Request Quote'); }
       else if (a === 'endorse') { const on = S.toggleEndorse(act.dataset.uid, act.dataset.skill); toast(on ? `Endorsed ${act.dataset.skill}!` : 'Endorsement removed.'); renderApp(); }
       else if (a === 'edit-profile') openEditProfile();
@@ -2632,8 +2638,20 @@
       else if (a === 'accept-req') { S.acceptRequest(act.dataset.uid); toast('Connected!'); renderApp(); }
       else if (a === 'decline-req') { S.declineRequest(act.dataset.uid); renderApp(); }
       else if (a === 'remove-conn') { S.removeConnection(act.dataset.uid); renderApp(); }
-      else if (a === 'message-user') { activeChatUserId = act.dataset.uid; activeView = 'messages'; renderApp(); }
-      else if (a === 'select-chat') { activeChatUserId = act.dataset.uid; renderApp(); }
+      else if (a === 'message-user') { openPrivateChat(act.dataset.uid); }
+      else if (a === 'select-chat') { activeChatUserId = act.dataset.uid; activeConversationId = (S.getConversations ? S.getConversations() : []).find(c => c.participantId === act.dataset.uid)?.id || ''; renderApp(); }
+      else if (a === 'close-chat') { activeChatUserId = ''; activeConversationId = ''; renderApp(); }
+      else if (a === 'retry-message') {
+        const pending = (S.getState().messages || []).find(m => m.id === act.dataset.mid);
+        if (!pending) return;
+        pending.status = 'pending';
+        S.sendMessage(act.dataset.uid, pending.text, {
+          conversationId: pending.conversationId,
+          idempotencyKey: pending.idempotencyKey,
+          type: pending.attachmentType,
+          localKey: pending.localKey
+        }).then(res => { if (!res.ok) toast(res.error); renderApp(); });
+      }
       else if (a === 'react') { S.toggleReaction(act.dataset.pid, act.dataset.rid).then(renderApp); }
       else if (a === 'toggle-comments') { const id = act.dataset.pid; if (openComments.has(id)) { openComments.delete(id); delete replyTargets[id]; } else openComments.add(id); renderApp(); }
       else if (a === 'reply-comment') { replyTargets[act.dataset.pid] = { commentId: act.dataset.cid, name: act.dataset.cname || 'Member' }; openComments.add(act.dataset.pid); renderApp(); setTimeout(() => { const inp = document.getElementById('comment-input-' + act.dataset.pid); if (inp) { inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, 60); }
@@ -2656,12 +2674,12 @@
           url: postUrl
         });
       }
-      else if (a === 'delete-post') { if (confirm('Delete this post?')) { S.deletePost(act.dataset.pid); renderApp(); } }
+      else if (a === 'delete-post') { if (confirm('Delete this post?')) { S.deletePost(act.dataset.pid).then(res => { if (!res.ok) toast(res.error); renderApp(); }); } }
       else if (a === 'mark-all-read') { S.markAllRead(); renderApp(); }
       else if (a === 'open-notif') {
         S.markRead(act.dataset.nid);
         const nt = act.dataset.ntype;
-        if (nt === 'message') { activeChatUserId = act.dataset.uid; activeView = 'messages'; }
+        if (nt === 'message') { openPrivateChat(act.dataset.uid); return; }
         else if (nt === 'skill_digest' && act.dataset.uid) { viewingUserId = act.dataset.uid; profileTab = 'posts'; activeView = 'profile'; }
         else if (nt === 'request' || nt === 'accept') activeView = 'network';
         else if (nt === 'opportunity') activeView = 'opportunities';
@@ -2708,7 +2726,7 @@
         const inp = document.getElementById('chat-input');
         const txt = inp.value.trim();
         if (!txt) return;
-        const done = await S.sendMessage(activeChatUserId, txt);
+        const done = await S.sendMessage(activeChatUserId, txt, { conversationId: activeConversationId });
         if (done && done.ok === false) { toast(done.error); return; }
         inp.value = '';
         renderApp();
@@ -2766,8 +2784,8 @@
             const blob = new Blob(chunks, { type: 'audio/webm' });
             const key = 'aud_' + Date.now().toString(36);
             await S.saveBlob(key, blob);
-            S.sendMessage(activeChatUserId, 'Voice note', { type: 'voice', localAudioKey: key });
-            toast('Voice note sent!');
+            const res = await S.sendMessage(activeChatUserId, 'Voice note', { conversationId: activeConversationId, type: 'voice', localKey: key });
+            toast(res.ok ? 'Voice note sent!' : res.error);
             renderApp();
           };
           mediaRecorder.start();
@@ -2851,6 +2869,13 @@
     const lockAdm = document.getElementById('admin-lock-btn');
     if (lockAdm) lockAdm.addEventListener('click', () => { adminAuthed = false; adminPassSession = ''; adminOverview = null; renderApp(); });
   }
+
+  document.addEventListener('luso-message-change', () => {
+    if (!S.getCurrentUser()) return;
+    updateMsgBadges();
+    updateNotifBadges();
+    if (activeView === 'messages' || activeView === 'feed') renderApp();
+  });
 
   document.addEventListener('DOMContentLoaded', async () => {
     if (S.syncFromServer) {

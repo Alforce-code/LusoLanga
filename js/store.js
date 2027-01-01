@@ -1145,7 +1145,7 @@
     return fresh;
   }
 
-  const API_ENABLED = (typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol) && typeof fetch === 'function');
+  const API_ENABLED = false; // Supabase (cloud.js) is the only backend
   let syncTimer = null;
   let backendStatus = { connected: false, engine: 'localStorage', path: '', sizeBytes: 0 };
 

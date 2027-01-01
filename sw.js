@@ -3,7 +3,7 @@
    Caches app shell so visitors on slow/intermittent connections load fast.
    ========================================================================== */
 
-const CACHE_NAME = 'lusolanga-shell-v13';
+const CACHE_NAME = 'lusolanga-shell-v14';
 const CORE_ASSETS = [
   './',
   './index.html',
