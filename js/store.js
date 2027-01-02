@@ -12,6 +12,8 @@
   const STATE_KEY = 'luso_app_state_v1';
   const LEGACY_STATE_KEY = 'connect_app_state_v1';
   const SESSION_KEY = 'luso_session_user_id_v1';
+  const SESSION_TOKEN_KEY = 'luso_session_token_v1';
+  const OUTBOX_KEY = 'luso_msg_outbox_v1';
   const DB_NAME = 'luso_media_db_v1';
   const STORE_NAME = 'media';
 
@@ -1025,8 +1027,6 @@
       verificationRequests: [], // { id, userId, note, status, createdAt }
       blockedByUser: {},      // { userId: [blockedUserId] }
       savedOppsByUser: {},    // { userId: [oppId] }
-      follows: [],
-      stories: [],
       endorsements: {
         u_chisomo: { 'Data Cleaning': ['u_kelvin', 'u_grace'], 'Power BI': ['u_grace'] },
         u_tandi: { 'Gel Extensions': ['u_grace', 'u_maya'] },
@@ -1118,12 +1118,19 @@
           if (!Array.isArray(parsed.verificationRequests)) parsed.verificationRequests = [];
           if (!parsed.blockedByUser) parsed.blockedByUser = {};
           if (!parsed.savedOppsByUser) parsed.savedOppsByUser = {};
-          if (!Array.isArray(parsed.follows)) parsed.follows = [];
-          if (!Array.isArray(parsed.stories)) parsed.stories = [];
           if (!parsed.endorsements) parsed.endorsements = seed.endorsements;
           if (!parsed.enrollmentsByUser || typeof parsed.enrollmentsByUser !== 'object') parsed.enrollmentsByUser = {};
           if (!Array.isArray(parsed.authEvents)) parsed.authEvents = [];
           if (!Array.isArray(parsed.messages)) parsed.messages = [];
+          if (!Array.isArray(parsed.conversations)) parsed.conversations = [];
+          if (!Array.isArray(parsed.problemPosts)) parsed.problemPosts = [];
+          if (!Array.isArray(parsed.problemProposals)) parsed.problemProposals = [];
+          if (!Array.isArray(parsed.workDeals)) parsed.workDeals = [];
+          if (!Array.isArray(parsed.jobHandshakes)) parsed.jobHandshakes = [];
+          if (!Array.isArray(parsed.jobConfirmations)) parsed.jobConfirmations = [];
+          if (!Array.isArray(parsed.skillVouches)) parsed.skillVouches = [];
+          if (!parsed.availabilityByUser || typeof parsed.availabilityByUser !== 'object') parsed.availabilityByUser = {};
+          if (!parsed.portfolioByUser || typeof parsed.portfolioByUser !== 'object') parsed.portfolioByUser = {};
           // Remove legacy automated starter messages so chats contain only real user messages
           parsed.messages = parsed.messages.filter(m => m && m.id !== 'm_seed_1' && m.id !== 'm_seed_2');
           // Backfill demo contact info & refined locations for returning users
@@ -1149,7 +1156,7 @@
     return fresh;
   }
 
-  const API_ENABLED = false; // Supabase (cloud.js) is the only backend
+  const API_ENABLED = (typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol) && typeof fetch === 'function');
   let syncTimer = null;
   let backendStatus = { connected: false, engine: 'localStorage', path: '', sizeBytes: 0 };
 
@@ -1168,18 +1175,40 @@
   }
 
   async function syncFromServer() {
+    if (!API_ENABLED) return false;
     try {
-      const me = await fetch('/api/me', { cache: 'no-store' });
-      if (me.status === 401) { setSessionUserId(''); return false; }
-      setSessionUserId((await me.json()).id);
-      const d = await (await fetch('/api/state', { cache: 'no-store' })).json();
-      if (!d.state) { await call('/api/state', { state }); return true; }
-      const next = Object.assign({}, d.state, { messages: state.messages || [], authEvents: [] });
-      const changed = JSON.stringify(next.posts) !== JSON.stringify(state.posts) || next.users.length !== state.users.length;
-      state = next;
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
-      return changed;
-    } catch (e) { return false; }
+      const hr = await fetch('/api/health', { cache: 'no-store' });
+      if (!hr.ok) return false;
+      const health = await hr.json();
+      backendStatus = {
+        connected: true,
+        engine: health.db || 'sqlite',
+        path: health.dbPath || 'data/lusolanga.db',
+        sizeBytes: health.dbSizeBytes || 0
+      };
+      const sr = await fetch('/api/state', { cache: 'no-store' });
+      if (!sr.ok) return true;
+      const data = await sr.json();
+      if (data && data.state && Array.isArray(data.state.users) && Array.isArray(data.state.posts)) {
+        // Hydrate local state from SQLite database while keeping session user ID
+        state = data.state;
+        backfillSeedDemos(state, createSeedState());
+        if (!Array.isArray(state.authEvents)) state.authEvents = [];
+        try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+        return true;
+      } else {
+        // Seed empty SQLite DB with initial workspace state
+        await fetch('/api/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state })
+        });
+        return true;
+      }
+    } catch (e) {
+      backendStatus.connected = false;
+      return false;
+    }
   }
 
   function recordLocalAuthEvent(user, eventType) {
@@ -1197,13 +1226,54 @@
     state.authEvents = state.authEvents.slice(0, 150);
   }
 
+  function getSessionToken() {
+    try { return localStorage.getItem(SESSION_TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function setSessionToken(tok) {
+    try {
+      if (tok) localStorage.setItem(SESSION_TOKEN_KEY, tok);
+      else localStorage.removeItem(SESSION_TOKEN_KEY);
+    } catch (e) {}
+  }
+
+  function authHeaders(extra = {}) {
+    const h = Object.assign({ 'Content-Type': 'application/json' }, extra);
+    const tok = getSessionToken();
+    if (tok) h.Authorization = 'Bearer ' + tok;
+    return h;
+  }
+
+  async function authFetch(url, opts = {}) {
+    const headers = authHeaders(opts.headers || {});
+    return fetch(url, Object.assign({ credentials: 'same-origin' }, opts, { headers }));
+  }
+
   function apiPost(url, payload) {
-    if (!API_ENABLED) return;
-    fetch(url, {
+    if (!API_ENABLED) return Promise.resolve(null);
+    return authFetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).catch(() => {});
+      body: JSON.stringify(payload || {})
+    }).catch(() => null);
+  }
+
+  function newClientMessageId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'cid_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  function loadOutbox() {
+    try {
+      const raw = localStorage.getItem(OUTBOX_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveOutbox(list) {
+    try { localStorage.setItem(OUTBOX_KEY, JSON.stringify((list || []).slice(0, 100))); } catch (e) {}
   }
 
   async function fetchAdminOverview(passcode) {
@@ -1363,54 +1433,183 @@
     // New accounts start with a clean inbox and no automated messages or requests.
   }
 
-  // Auth actions
-  async function call(url, body) {
-    try {
-      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      return await r.json();
-    } catch (e) { return { ok: false, error: 'No connection to the server.' }; }
+  // Auth actions (real session-backed local server + Supabase Auth ready)
+  function register({ name, email, password, role, category, headline, location, phone, whatsapp, authProvider = 'email' }) {
+    const normEmail = String(email || '').trim().toLowerCase();
+    if (!name || !normEmail) return { ok: false, error: 'Name and email are required.' };
+    if (authProvider === 'email' && String(password || '').length < 6) {
+      return { ok: false, error: 'Password must be at least 6 characters.' };
+    }
+    if (state.users.some(u => (u.email || '').toLowerCase() === normEmail)) {
+      return { ok: false, error: 'An account with this email already exists. Try signing in.' };
+    }
+    const palette = ['#1B6478', '#2C7DA0', '#165263', '#8A6D2F', '#206378'];
+    const handle = '@' + name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) + Math.floor(Math.random() * 90 + 10);
+    const cleanPhone = String(phone || whatsapp || '').trim();
+    const user = {
+      id: uid('u'),
+      name: name.trim(),
+      handle,
+      email: normEmail,
+      passwordHash: password ? btoa(unescape(encodeURIComponent('cw::' + password))) : '',
+      role: role || 'talent',
+      status: role === 'employer' ? 'Hiring Talent' : 'Open to Work',
+      category: category || 'Data & Tech',
+      headline: (headline || '').trim() || (role === 'employer' ? 'Employer & Collaborator' : `${category || 'Skilled'} Specialist`),
+      location: (location || '').trim() || 'Malawi',
+      bio: role === 'employer'
+        ? 'Looking to connect with reliable, skilled people on LusoLanga.'
+        : 'Passionate about my craft - reach out to collaborate or hire me!',
+      skills: [category || 'Problem Solving'],
+      avatar: '',
+      avatarColor: palette[state.users.length % palette.length],
+      phone: cleanPhone,
+      whatsapp: String(whatsapp || cleanPhone).replace(/[^+\d]/g, ''),
+      portfolio: '',
+      authProvider,
+      storyImage: '',
+      storyText: '',
+      lastLoginAt: Date.now(),
+      loginCount: 1,
+      createdAt: Date.now()
+    };
+    state.users.unshift(user);
+    recordLocalAuthEvent(user, 'register');
+    setSessionUserId(user.id);
+    welcomeNewUser(user.id);
+    saveState(state);
+    pendingSessionPromise = apiPost('/api/auth/register', {
+      id: user.id, name: user.name, handle: user.handle, email: user.email,
+      password: password || '', role: user.role, status: user.status,
+      category: user.category, headline: user.headline, location: user.location,
+      phone: user.phone, whatsapp: user.whatsapp, bio: user.bio,
+      skills: user.skills, services: [], authProvider: user.authProvider
+    }).then(r => r && r.ok ? r.json() : null).then(async d => {
+      if (d && d.sessionToken) setSessionToken(d.sessionToken);
+      if (d && d.ok) { await fetchMessages(); connectRealtime(); emitRealtime({ type: 'sync' }); }
+      return !!(d && d.ok);
+    }).catch(() => false).finally(() => { pendingSessionPromise = null; });
+    return { ok: true, user };
   }
-  async function signedIn(res) {
-    if (!res.ok) return res;
-    setSessionUserId(res.id);
-    await syncFromServer(); await fetchMessages();
-    return { ok: true, user: getCurrentUser() };
+
+  function loginEmail(email, password) {
+    const normEmail = String(email || '').trim().toLowerCase();
+    const user = state.users.find(u => (u.email || '').toLowerCase() === normEmail);
+    if (!user) return { ok: false, error: 'No account found with that email.' };
+    if (user.authProvider !== 'demo' && user.passwordHash) {
+      const check = btoa(unescape(encodeURIComponent('cw::' + (password || ''))));
+      if (check !== user.passwordHash) return { ok: false, error: 'Incorrect password.' };
+    }
+    user.lastLoginAt = Date.now();
+    user.loginCount = (user.loginCount || 0) + 1;
+    recordLocalAuthEvent(user, user.authProvider === 'demo' ? 'demo_login' : 'login');
+    setSessionUserId(user.id);
+    saveState(state);
+    pendingSessionPromise = apiPost('/api/auth/login', { email: normEmail, password: password || '' })
+      .then(r => r && r.ok ? r.json() : null)
+      .then(async d => {
+        if (d && d.sessionToken) setSessionToken(d.sessionToken);
+        if (d && d.ok) { await fetchMessages(); connectRealtime(); emitRealtime({ type: 'sync' }); }
+        return !!(d && d.ok);
+      }).catch(() => false).finally(() => { pendingSessionPromise = null; });
+    return { ok: true, user };
   }
-  async function register(d) { return signedIn(await call('/api/auth/register', d)); }
 
-  async function loginEmail(email, password) { return signedIn(await call('/api/auth/login', { email, password })); }
-
-  // Google Sign-In adapter (uses local picker until Firebase / Google Identity Services keys are added)
+  // Google Sign-In adapter (uses local picker until Supabase Google OAuth provider is configured)
   function loginWithGoogleProfile({ name, email, role = 'talent', category = 'Data & Tech' }) {
     const normEmail = String(email || '').trim().toLowerCase();
     let user = state.users.find(u => (u.email || '').toLowerCase() === normEmail);
     if (!user) {
-      const res = register({
-        name,
-        email: normEmail,
-        password: '',
-        role,
-        category,
-        headline: `${category} Specialist`,
-        location: 'Malawi',
-        authProvider: 'google'
+      return register({
+        name, email: normEmail, password: '', role, category,
+        headline: `${category} Specialist`, location: 'Malawi', authProvider: 'google'
       });
-      return res;
     }
     user.lastLoginAt = Date.now();
     user.loginCount = (user.loginCount || 0) + 1;
     recordLocalAuthEvent(user, 'google_login');
     setSessionUserId(user.id);
     saveState(state);
-    apiPost('/api/auth/google', { name: user.name, email: normEmail, role: user.role, category: user.category });
+    apiPost('/api/auth/google', { name: user.name, email: normEmail, role: user.role, category: user.category })
+      .then(r => r && r.ok ? r.json() : null)
+      .then(d => {
+        if (d && d.sessionToken) setSessionToken(d.sessionToken);
+        if (d && d.ok) fetchMessages();
+      }).catch(() => {});
     return { ok: true, user };
   }
 
+  async function ensureServerSession() {
+    if (!API_ENABLED) return false;
+    const me = getCurrentUser();
+    if (!me) return false;
+    if (getSessionToken()) {
+      try {
+        const sr = await authFetch('/api/auth/session', { cache: 'no-store' });
+        if (sr.ok) {
+          const sd = await sr.json();
+          if (sd && sd.authenticated && sd.user && sd.user.id === me.id) return true;
+        }
+      } catch (e) {}
+    }
+    if (me.authProvider === 'demo') {
+      try {
+        const lr = await fetch('/api/auth/login', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: me.email, password: '' })
+        });
+        if (lr.ok) {
+          const ld = await lr.json();
+          if (ld && ld.sessionToken) { setSessionToken(ld.sessionToken); return true; }
+        }
+      } catch (e) {}
+    }
+    return false;
+  }
+
+  async function changePassword(currentPassword, newPassword) {
+    if (String(newPassword || '').length < 6) {
+      return { ok: false, error: 'New password must be at least 6 characters.' };
+    }
+    if (window.LusoBackend && window.LusoBackend.isConfigured()) {
+      try {
+        const sbUser = await window.LusoBackend.auth.getUser();
+        if (sbUser) {
+          await window.LusoBackend.auth.updatePassword(newPassword);
+          return { ok: true };
+        }
+      } catch (err) {
+        return { ok: false, error: err.message || 'Could not update password.' };
+      }
+    }
+    const me = getCurrentUser();
+    if (!me) return { ok: false, error: 'Please sign in first.' };
+    if (API_ENABLED && getSessionToken()) {
+      const r = await apiPost('/api/auth/change-password', { currentPassword, newPassword });
+      if (r) {
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return { ok: false, error: d.error || 'Could not update password.' };
+      }
+    }
+    me.passwordHash = btoa(unescape(encodeURIComponent('cw::' + newPassword)));
+    saveState(state);
+    return { ok: true };
+  }
+
   function logout() {
-    call('/api/auth/logout', {});
+    const me = getCurrentUser();
+    if (me) {
+      recordLocalAuthEvent(me, 'logout');
+      saveState(state);
+      apiPost('/api/auth/logout', { userId: me.id, name: me.name, email: me.email, provider: me.authProvider || 'email' });
+    }
+    if (window.LusoBackend && window.LusoBackend.isConfigured()) {
+      window.LusoBackend.auth.signOut().catch(() => {});
+    }
+    disconnectRealtime();
+    setSessionToken('');
     setSessionUserId('');
-    try { localStorage.removeItem(STATE_KEY); } catch (e) {}
-    state = createSeedState();
   }
 
   function updateProfile(userId, patch) {
@@ -1451,7 +1650,19 @@
     return post;
   }
 
-  async function votePoll(postId, option) { await call('/api/vote', { postId, option }); await syncFromServer(); }
+  function votePoll(postId, optIdx) {
+    const me = getCurrentUser();
+    const p = state.posts.find(x => x.id === postId);
+    if (!me || !p || !p.poll || !Array.isArray(p.poll.options)) return false;
+    p.poll.options.forEach(o => {
+      o.votes = (o.votes || []).filter(id => id !== me.id);
+    });
+    if (p.poll.options[optIdx]) {
+      p.poll.options[optIdx].votes.push(me.id);
+    }
+    saveState(state);
+    return true;
+  }
 
   function deletePost(postId) {
     const me = getCurrentUser();
@@ -1462,13 +1673,43 @@
     }
   }
 
-  async function toggleReaction(postId, reaction) { await call('/api/react', { postId, reaction }); await syncFromServer(); }
-
-  async function addComment(postId, text, parentId) {
-    if (!text.trim()) return;
-    await call('/api/comment', { postId, text, parentId }); await syncFromServer();
+  function toggleReaction(postId, reactionId) {
+    const me = getCurrentUser();
+    const p = state.posts.find(x => x.id === postId);
+    if (!me || !p) return;
+    p.reactions = p.reactions || {};
+    if (p.reactions[me.id] === reactionId) {
+      delete p.reactions[me.id];
+    } else {
+      p.reactions[me.id] = reactionId;
+      const rObj = REACTIONS.find(r => r.id === reactionId);
+      pushNotification(p.authorId, me.id, 'reaction', `reacted "${rObj ? rObj.label : 'Like'}" to your post.`, p.id);
+    }
+    saveState(state);
   }
-  async function likeComment(postId, commentId) { await call('/api/comment/like', { postId, commentId }); await syncFromServer(); }
+
+  function addComment(postId, text, parentId) {
+    const me = getCurrentUser();
+    const p = state.posts.find(x => x.id === postId);
+    if (!me || !p || !text.trim()) return null;
+    const comment = {
+      id: uid('c'),
+      authorId: me.id,
+      text: text.trim(),
+      parentId: parentId || '',
+      createdAt: Date.now()
+    };
+    p.comments.push(comment);
+    pushNotification(p.authorId, me.id, 'comment', `commented: "${text.trim().slice(0, 48)}${text.length > 48 ? '...' : ''}"`, p.id);
+    if (parentId) {
+      const parent = p.comments.find(c => c.id === parentId);
+      if (parent && parent.authorId && parent.authorId !== me.id) {
+        pushNotification(parent.authorId, me.id, 'reply', `replied to your comment: "${text.trim().slice(0, 42)}${text.length > 42 ? '...' : ''}"`, p.id);
+      }
+    }
+    saveState(state);
+    return comment;
+  }
 
   function toggleSave(postId) {
     const me = getCurrentUser();
@@ -1567,7 +1808,94 @@
     saveState(state);
   }
 
-  // Messages (real user-to-user messaging backed by SQLite)
+  // =========================================================================
+  // Stage 1: Hardened Private Messaging System
+  // Supports message requests, accept/decline/block, archive/hide, replies,
+  // reactions, retraction, attachments, delivery/read receipts, typing,
+  // duplicate prevention (clientMessageId), and offline retry outbox.
+  // =========================================================================
+  function pairKey(a, b) {
+    return a < b ? `${a}::${b}` : `${b}::${a}`;
+  }
+
+  function getConversationWith(otherId) {
+    const me = getCurrentUser();
+    if (!me || !otherId) return null;
+    state.conversations = state.conversations || [];
+    return state.conversations.find(c =>
+      (c.participantOne === me.id && c.participantTwo === otherId) ||
+      (c.participantOne === otherId && c.participantTwo === me.id)
+    ) || null;
+  }
+
+  function getConversations({ includeArchived = false } = {}) {
+    const me = getCurrentUser();
+    if (!me) return [];
+    const msgs = state.messages || [];
+    const exchanged = new Map();
+    msgs.forEach(m => {
+      if (m.from === me.id || m.to === me.id) {
+        const oid = m.from === me.id ? m.to : m.from;
+        const arr = exchanged.get(oid) || [];
+        arr.push(m);
+        exchanged.set(oid, arr);
+      }
+    });
+    const list = [];
+    exchanged.forEach((thread, oid) => {
+      const user = getUser(oid);
+      if (!user) return;
+      thread.sort((a, b) => a.createdAt - b.createdAt);
+      const last = thread[thread.length - 1];
+      const conv = getConversationWith(oid);
+      if (conv && conv.hiddenAt && last && last.createdAt <= conv.hiddenAt) return;
+      const archived = !!(conv && conv.archived);
+      if (!includeArchived && archived) return;
+      if (includeArchived && !archived) return;
+      const status = conv ? conv.status : (isBlocked(oid) ? 'blocked' : 'accepted');
+      const requestedBy = conv ? conv.requestedBy : (thread[0] ? thread[0].from : me.id);
+      list.push({
+        id: conv ? conv.id : ('local_' + pairKey(me.id, oid)),
+        otherUserId: oid,
+        user,
+        status,
+        requestedBy,
+        archived,
+        isIncomingRequest: status === 'pending' && requestedBy !== me.id,
+        isOutgoingRequest: status === 'pending' && requestedBy === me.id,
+        unreadCount: thread.filter(m => m.to === me.id && !m.read && !m.isDeleted).length,
+        lastMessage: last,
+        updatedAt: last ? last.createdAt : (conv ? conv.updatedAt : 0)
+      });
+    });
+    return list.sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  function ensureLocalConv(otherId, requesterId) {
+    const me = getCurrentUser();
+    if (!me) return null;
+    state.conversations = state.conversations || [];
+    let conv = getConversationWith(otherId);
+    if (!conv) {
+      const p1 = me.id < otherId ? me.id : otherId;
+      const p2 = me.id < otherId ? otherId : me.id;
+      conv = {
+        id: 'conv_' + pairKey(p1, p2),
+        participantOne: p1,
+        participantTwo: p2,
+        otherUserId: otherId,
+        status: 'pending',
+        requestedBy: requesterId || me.id,
+        archived: false,
+        hiddenAt: 0,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      state.conversations.push(conv);
+    }
+    return conv;
+  }
+
   function getThread(otherId) {
     const me = getCurrentUser();
     if (!me) return [];
@@ -1576,10 +1904,599 @@
       .sort((a, b) => a.createdAt - b.createdAt);
   }
 
-  async function sendMessage(toId, text) {
-    const res = await call('/api/messages', { to: toId, text });
-    if (res.ok) await fetchMessages();
-    return res;
+  function sendMessage(toId, text, meta = null) {
+    const me = getCurrentUser();
+    if (!me || !toId || toId === me.id) return null;
+    const body = String(text || '').trim();
+    if (!body && !meta) return null;
+    if (isBlocked(toId)) return { error: 'Unblock this user before sending a message.' };
+
+    const conv = ensureLocalConv(toId, me.id);
+    if (conv.status === 'blocked') return { error: 'Messaging is unavailable with this user.' };
+    if (conv.status === 'pending' && conv.requestedBy !== me.id) {
+      return { error: 'Accept this message request before replying.' };
+    }
+    // Auto-unhide when replying/sending
+    conv.hiddenAt = 0;
+    conv.updatedAt = Date.now();
+    // Auto-accept when recipient already accepted or for existing accepted demo accounts? Keep explicit request flow for new threads!
+
+    const clientMessageId = (meta && meta.clientMessageId) || newClientMessageId();
+    if (!Array.isArray(state.messages)) state.messages = [];
+    const existing = state.messages.find(m => m.from === me.id && m.clientMessageId === clientMessageId);
+    if (existing) return existing;
+
+    const msg = {
+      id: uid('m'),
+      conversationId: conv.id,
+      clientMessageId,
+      from: me.id,
+      to: toId,
+      text: body,
+      attachmentType: meta ? (meta.type || 'text') : 'text',
+      attachmentId: meta && meta.attachmentId ? meta.attachmentId : '',
+      attachmentUrl: meta && meta.attachmentUrl ? meta.attachmentUrl : '',
+      attachmentName: meta && meta.attachmentName ? meta.attachmentName : '',
+      attachmentMime: meta && meta.attachmentMime ? meta.attachmentMime : '',
+      attachmentSize: meta && meta.attachmentSize ? meta.attachmentSize : 0,
+      localAudioKey: meta && meta.localAudioKey ? meta.localAudioKey : '',
+      replyTo: meta && meta.replyTo ? meta.replyTo : '',
+      postId: meta && meta.postId ? meta.postId : '',
+      reactions: {},
+      isDeleted: false,
+      deliveryStatus: navigator.onLine === false ? 'queued' : (API_ENABLED ? 'sending' : 'sent'),
+      sendError: '',
+      read: false,
+      createdAt: Date.now()
+    };
+    state.messages.push(msg);
+    const preview = msg.attachmentType === 'voice' || msg.attachmentType === 'audio' ? 'sent a voice note.'
+      : msg.attachmentType === 'image' ? 'sent a photo.'
+      : msg.attachmentType === 'pdf' || msg.attachmentType === 'document' ? 'sent a document.'
+      : `sent you a message: "${body.slice(0, 42)}"`;
+    pushNotification(toId, me.id, conv.status === 'pending' ? 'message_request' : 'message', preview, '');
+    saveState(state);
+
+    if (API_ENABLED) {
+      const payload = {
+        id: msg.id, conversationId: conv.id, clientMessageId, to: toId, text: body,
+        attachmentType: msg.attachmentType, attachmentId: msg.attachmentId,
+        attachmentName: msg.attachmentName, attachmentMime: msg.attachmentMime,
+        attachmentSize: msg.attachmentSize, localAudioKey: msg.localAudioKey,
+        replyTo: msg.replyTo, postId: msg.postId
+      };
+      (async () => {
+        if (pendingSessionPromise) { try { await pendingSessionPromise; } catch (e) {} }
+        if (!getSessionToken()) await ensureServerSession();
+        let r = await apiPost('/api/messages', payload);
+        if (r && r.status === 401) {
+          const ok = await ensureServerSession();
+          if (ok) r = await apiPost('/api/messages', payload);
+        }
+        if (!r) {
+          msg.deliveryStatus = 'queued';
+          msg.sendError = 'Offline — queued to retry when connected.';
+          const ob = loadOutbox();
+          if (!ob.some(x => x.clientMessageId === clientMessageId)) { ob.push(payload); saveOutbox(ob); }
+          saveState(state);
+          emitRealtime({ type: 'message.status', message: msg });
+          return;
+        }
+        const d = await r.json().catch(() => null);
+        if (r.ok && d && d.message) {
+          Object.assign(msg, d.message, { sendError: '' });
+          if (d.conversationId) conv.id = d.conversationId;
+          if (d.conversationStatus) conv.status = d.conversationStatus;
+          saveState(state);
+          emitRealtime({ type: 'message.status', message: msg });
+        } else {
+          msg.deliveryStatus = 'failed';
+          msg.sendError = (d && d.error) || `Send failed (HTTP ${r.status}).`;
+          saveState(state);
+          emitRealtime({ type: 'message.failed', message: msg, error: msg.sendError });
+        }
+      })();
+    }
+    return msg;
+  }
+
+  function retryMessage(clientMessageId) {
+    const m = (state.messages || []).find(x => x.clientMessageId === clientMessageId);
+    if (!m || !API_ENABLED) return false;
+    m.deliveryStatus = 'sending';
+    m.sendError = '';
+    saveState(state);
+    emitRealtime({ type: 'message.status', message: m });
+    const payload = {
+      id: m.id, conversationId: m.conversationId, clientMessageId: m.clientMessageId,
+      to: m.to, text: m.text, attachmentType: m.attachmentType, attachmentId: m.attachmentId,
+      attachmentName: m.attachmentName, attachmentMime: m.attachmentMime,
+      attachmentSize: m.attachmentSize, localAudioKey: m.localAudioKey,
+      replyTo: m.replyTo, postId: m.postId
+    };
+    apiPost('/api/messages', payload).then(async r => {
+      const d = r ? await r.json().catch(() => null) : null;
+      if (r && r.ok && d && d.message) {
+        Object.assign(m, d.message, { sendError: '' });
+        saveState(state);
+        emitRealtime({ type: 'message.status', message: m });
+      } else {
+        m.deliveryStatus = r ? 'failed' : 'queued';
+        m.sendError = (d && d.error) || 'Could not send message.';
+        saveState(state);
+        emitRealtime({ type: 'message.failed', message: m, error: m.sendError });
+      }
+    });
+    return true;
+  }
+
+  async function flushMessageOutbox() {
+    if (!API_ENABLED || !getCurrentUser() || navigator.onLine === false) return 0;
+    const ob = loadOutbox();
+    if (!ob.length) return 0;
+    const remaining = [];
+    let sent = 0;
+    for (const item of ob) {
+      try {
+        const r = await authFetch('/api/messages', { method: 'POST', body: JSON.stringify(item) });
+        if (r.ok) {
+          const d = await r.json().catch(() => null);
+          const local = (state.messages || []).find(m => m.clientMessageId === item.clientMessageId);
+          if (local && d && d.message) Object.assign(local, d.message);
+          sent++;
+        } else if (r.status >= 500 || r.status === 429) {
+          remaining.push(item);
+        }
+      } catch (e) { remaining.push(item); }
+    }
+    saveOutbox(remaining);
+    if (sent) saveState(state);
+    return sent;
+  }
+
+  async function respondToConversation(otherId, accept) {
+    const conv = ensureLocalConv(otherId, otherId);
+    if (!conv) return false;
+    conv.status = accept ? 'accepted' : 'declined';
+    conv.acceptedAt = accept ? Date.now() : 0;
+    conv.updatedAt = Date.now();
+    saveState(state);
+    if (API_ENABLED && getSessionToken() && !conv.id.startsWith('local_')) {
+      const r = await apiPost('/api/conversations/respond', { conversationId: conv.id, accept: !!accept });
+      if (r && r.ok) await fetchMessages();
+    }
+    return true;
+  }
+
+  async function archiveConversation(otherId, archived = true) {
+    const conv = getConversationWith(otherId);
+    if (!conv) return false;
+    conv.archived = !!archived;
+    saveState(state);
+    if (API_ENABLED && getSessionToken()) {
+      await apiPost('/api/conversations/archive', { conversationId: conv.id, archived: !!archived });
+    }
+    return true;
+  }
+
+  async function hideConversation(otherId) {
+    const conv = getConversationWith(otherId);
+    if (!conv) return false;
+    conv.hiddenAt = Date.now();
+    saveState(state);
+    if (API_ENABLED && getSessionToken()) {
+      await apiPost('/api/conversations/hide', { conversationId: conv.id });
+    }
+    return true;
+  }
+
+  async function reactToMessage(messageId, emoji) {
+    const me = getCurrentUser();
+    if (!me) return null;
+    const m = (state.messages || []).find(x => x.id === messageId);
+    if (!m || m.isDeleted) return null;
+    m.reactions = m.reactions || {};
+    const list = Array.isArray(m.reactions[emoji]) ? m.reactions[emoji].slice() : [];
+    const idx = list.indexOf(me.id);
+    if (idx >= 0) list.splice(idx, 1); else list.push(me.id);
+    if (list.length) m.reactions[emoji] = list; else delete m.reactions[emoji];
+    saveState(state);
+    if (API_ENABLED && getSessionToken()) {
+      await apiPost('/api/messages/react', { messageId, emoji });
+    }
+    return m.reactions;
+  }
+
+  async function retractMessage(messageId) {
+    const me = getCurrentUser();
+    const m = (state.messages || []).find(x => x.id === messageId && x.from === (me && me.id));
+    if (!m) return false;
+    m.isDeleted = true;
+    m.deletedAt = Date.now();
+    m.text = 'This message was deleted';
+    m.attachmentUrl = '';
+    m.attachmentId = '';
+    m.attachmentName = '';
+    m.reactions = {};
+    saveState(state);
+    if (API_ENABLED && getSessionToken()) {
+      await apiPost('/api/messages/retract', { messageId });
+    }
+    return true;
+  }
+
+  async function uploadMessageAttachment(otherId, file) {
+    if (!file) return { ok: false, error: 'No file selected.' };
+    if (file.size > 20 * 1024 * 1024) return { ok: false, error: 'File must be smaller than 20 MB.' };
+    const allowed = /^(image\/(jpeg|png|webp|gif)|audio\/(webm|ogg|mp4|mpeg|wav)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)|text\/plain)$/i;
+    if (!allowed.test(file.type)) {
+      return { ok: false, error: 'Supported: JPG, PNG, WebP, GIF, PDF, DOC, DOCX, TXT, and audio files.' };
+    }
+    const kind = file.type.startsWith('image/') ? 'image'
+      : file.type.startsWith('audio/') ? 'audio'
+      : file.type === 'application/pdf' ? 'pdf' : 'document';
+
+    // Always store local IndexedDB copy for instant offline preview
+    const localKey = 'att_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    await saveBlob(localKey, file);
+
+    if (API_ENABLED && getSessionToken()) {
+      try {
+        const startRes = await apiPost('/api/conversations/start', { otherUserId: otherId });
+        const startData = startRes && startRes.ok ? await startRes.json().catch(() => null) : null;
+        if (startData && startData.conversationId) {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+          });
+          const base64 = dataUrl.split(',')[1] || '';
+          const upRes = await authFetch('/api/attachments', {
+            method: 'POST',
+            body: JSON.stringify({
+              conversationId: startData.conversationId,
+              filename: file.name,
+              mimeType: file.type,
+              dataBase64: base64
+            })
+          });
+          const upData = await upRes.json().catch(() => null);
+          if (upRes.ok && upData && upData.attachment) {
+            return {
+              ok: true,
+              meta: {
+                type: kind,
+                attachmentId: upData.attachment.id,
+                attachmentUrl: upData.attachment.url,
+                attachmentName: upData.attachment.filename,
+                attachmentMime: upData.attachment.mimeType,
+                attachmentSize: upData.attachment.sizeBytes,
+                localAudioKey: localKey
+              }
+            };
+          }
+          if (upData && upData.error) return { ok: false, error: upData.error };
+        }
+      } catch (e) {}
+    }
+    return {
+      ok: true,
+      meta: {
+        type: kind,
+        attachmentId: '',
+        attachmentUrl: '',
+        attachmentName: file.name,
+        attachmentMime: file.type,
+        attachmentSize: file.size,
+        localAudioKey: localKey
+      }
+    };
+  }
+
+  let typingTimer = null;
+  let pendingSessionPromise = null;
+  let realtimeSource = null;
+  let realtimeReconnectTimer = null;
+  let realtimeReconnectAttempt = 0;
+  let realtimeStatus = 'disconnected'; // disconnected | connecting | connected | reconnecting | offline | error
+  let realtimeListeners = new Set();
+  const onlineUserIds = new Set();
+  const lastSeenByUser = new Map();
+
+  function emitRealtime(event) {
+    realtimeListeners.forEach(fn => {
+      try { fn(event); } catch (e) {}
+    });
+  }
+
+  function onRealtimeEvent(fn) {
+    if (typeof fn !== 'function') return () => {};
+    realtimeListeners.add(fn);
+    return () => realtimeListeners.delete(fn);
+  }
+
+  function setRealtimeStatus(next) {
+    if (realtimeStatus === next) return;
+    realtimeStatus = next;
+    emitRealtime({ type: 'connection', status: next });
+  }
+
+  function getRealtimeStatus() { return realtimeStatus; }
+  function isUserOnline(uid) { return onlineUserIds.has(uid); }
+  function getLastSeen(uid) { return lastSeenByUser.get(uid) || 0; }
+
+  function upsertServerMessage(msgObj, convInfo = null) {
+    if (!msgObj || !msgObj.id) return { inserted: false, updated: false, message: null };
+    if (!Array.isArray(state.messages)) state.messages = [];
+    let idx = state.messages.findIndex(m => m.id === msgObj.id);
+    if (idx === -1 && msgObj.clientMessageId) {
+      idx = state.messages.findIndex(m => m.from === msgObj.from && m.clientMessageId === msgObj.clientMessageId);
+    }
+    let inserted = false, updated = false;
+    if (idx === -1) {
+      state.messages.push(msgObj);
+      state.messages.sort((a, b) => a.createdAt - b.createdAt);
+      inserted = true;
+    } else {
+      Object.assign(state.messages[idx], msgObj);
+      updated = true;
+    }
+    const me = getCurrentUser();
+    if (me && (msgObj.from === me.id || msgObj.to === me.id)) {
+      const otherId = msgObj.from === me.id ? msgObj.to : msgObj.from;
+      const conv = ensureLocalConv(otherId, (convInfo && convInfo.requestedBy) || msgObj.from);
+      if (conv) {
+        if (convInfo && convInfo.conversationId) conv.id = convInfo.conversationId;
+        if (convInfo && convInfo.conversationStatus) conv.status = convInfo.conversationStatus;
+        conv.hiddenAt = 0;
+        conv.updatedAt = Math.max(conv.updatedAt || 0, msgObj.createdAt || Date.now());
+      }
+    }
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+    return { inserted, updated, message: idx === -1 ? msgObj : state.messages[idx] };
+  }
+
+  function acknowledgeDelivered(conversationId) {
+    if (!API_ENABLED || !conversationId || !getSessionToken()) return;
+    apiPost('/api/messages/delivered', { conversationId }).catch(() => {});
+  }
+
+  function disconnectRealtime() {
+    if (realtimeReconnectTimer) { clearTimeout(realtimeReconnectTimer); realtimeReconnectTimer = null; }
+    if (realtimeSource) {
+      try { realtimeSource.close(); } catch (e) {}
+      realtimeSource = null;
+    }
+    realtimeReconnectAttempt = 0;
+    setRealtimeStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'disconnected');
+  }
+
+  function scheduleRealtimeReconnect() {
+    if (!API_ENABLED || !getCurrentUser() || realtimeReconnectTimer) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setRealtimeStatus('offline');
+      return;
+    }
+    setRealtimeStatus('reconnecting');
+    const delay = Math.min(15000, 1000 * Math.pow(1.6, realtimeReconnectAttempt++));
+    realtimeReconnectTimer = setTimeout(async () => {
+      realtimeReconnectTimer = null;
+      if (getCurrentUser()) {
+        await connectRealtime();
+        await flushMessageOutbox();
+        const changed = await fetchMessages();
+        if (changed) emitRealtime({ type: 'sync' });
+      }
+    }, delay);
+  }
+
+  async function connectRealtime() {
+    if (!API_ENABLED || typeof window.EventSource !== 'function') return false;
+    const me = getCurrentUser();
+    if (!me) { disconnectRealtime(); return false; }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setRealtimeStatus('offline');
+      return false;
+    }
+    if (pendingSessionPromise) {
+      try { await pendingSessionPromise; } catch (e) {}
+    }
+    if (!getSessionToken()) {
+      await ensureServerSession();
+    }
+    const tok = getSessionToken();
+    if (!tok) {
+      setRealtimeStatus('error');
+      return false;
+    }
+    if (realtimeSource && realtimeSource.readyState === 1) return true;
+    if (realtimeSource) {
+      try { realtimeSource.close(); } catch (e) {}
+      realtimeSource = null;
+    }
+    setRealtimeStatus(realtimeReconnectAttempt > 0 ? 'reconnecting' : 'connecting');
+    const url = `/api/messages/stream?token=${encodeURIComponent(tok)}`;
+    const es = new window.EventSource(url, { withCredentials: true });
+    realtimeSource = es;
+
+    es.addEventListener('connected', ev => {
+      realtimeReconnectAttempt = 0;
+      setRealtimeStatus('connected');
+      try {
+        const d = JSON.parse(ev.data || '{}');
+        onlineUserIds.clear();
+        (d.onlineUserIds || []).forEach(id => onlineUserIds.add(id));
+        if (d.lastSeen) Object.entries(d.lastSeen).forEach(([k, v]) => lastSeenByUser.set(k, v));
+      } catch (e) {}
+      emitRealtime({ type: 'presence' });
+      // Catch up any messages sent while disconnected
+      fetchMessages().then(changed => { if (changed) emitRealtime({ type: 'sync' }); });
+    });
+
+    es.addEventListener('presence.updated', ev => {
+      try {
+        const d = JSON.parse(ev.data || '{}');
+        if (d.online) onlineUserIds.add(d.userId);
+        else onlineUserIds.delete(d.userId);
+        if (d.lastSeen) lastSeenByUser.set(d.userId, d.lastSeen);
+        emitRealtime({ type: 'presence', userId: d.userId, online: !!d.online });
+      } catch (e) {}
+    });
+
+    es.addEventListener('message.new', ev => {
+      try {
+        const d = JSON.parse(ev.data || '{}');
+        if (!d.message) return;
+        const meNow = getCurrentUser();
+        const res = upsertServerMessage(d.message, d);
+        const isIncoming = meNow && d.message.to === meNow.id;
+        if (isIncoming && d.conversationId) {
+          acknowledgeDelivered(d.conversationId);
+        }
+        emitRealtime({ type: 'message.new', message: res.message, conversationId: d.conversationId, isIncoming, inserted: res.inserted });
+      } catch (e) {}
+    });
+
+    es.addEventListener('receipt.updated', ev => {
+      try {
+        const d = JSON.parse(ev.data || '{}');
+        let changed = false;
+        (state.messages || []).forEach(m => {
+          const matchConv = d.conversationId && m.conversationId === d.conversationId;
+          const matchPair = d.readerId && m.to === d.readerId;
+          if ((matchConv || matchPair) && m.to === d.readerId) {
+            if (d.status === 'read' && (!m.read || m.deliveryStatus !== 'read')) {
+              m.read = true;
+              m.deliveryStatus = 'read';
+              m.readAt = d.at || Date.now();
+              m.deliveredAt = m.deliveredAt || d.at || Date.now();
+              changed = true;
+            } else if (d.status === 'delivered' && m.deliveryStatus === 'sent') {
+              m.deliveryStatus = 'delivered';
+              m.deliveredAt = d.at || Date.now();
+              changed = true;
+            }
+          }
+        });
+        if (changed) {
+          try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+          emitRealtime({ type: 'receipt.updated', data: d });
+        }
+      } catch (e) {}
+    });
+
+    es.addEventListener('conversation.updated', ev => {
+      try {
+        const d = JSON.parse(ev.data || '{}');
+        if (d.conversationId) {
+          const conv = (state.conversations || []).find(c => c.id === d.conversationId);
+          if (conv && d.status) {
+            conv.status = d.status;
+            if (d.acceptedAt !== undefined) conv.acceptedAt = d.acceptedAt;
+            conv.updatedAt = d.updatedAt || Date.now();
+            try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+          }
+        }
+        fetchMessages().then(() => emitRealtime({ type: 'conversation.updated', data: d }));
+      } catch (e) {}
+    });
+
+    es.addEventListener('message.reacted', ev => {
+      try {
+        const d = JSON.parse(ev.data || '{}');
+        const m = (state.messages || []).find(x => x.id === d.messageId);
+        if (m) {
+          m.reactions = d.reactions || {};
+          try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+          emitRealtime({ type: 'message.reacted', data: d });
+        }
+      } catch (e) {}
+    });
+
+    es.addEventListener('message.retracted', ev => {
+      try {
+        const d = JSON.parse(ev.data || '{}');
+        const m = (state.messages || []).find(x => x.id === d.messageId);
+        if (m) {
+          m.isDeleted = true;
+          m.text = 'This message was deleted';
+          m.attachmentUrl = '';
+          m.attachmentId = '';
+          m.attachmentName = '';
+          m.reactions = {};
+          try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+          emitRealtime({ type: 'message.retracted', data: d });
+        }
+      } catch (e) {}
+    });
+
+    es.addEventListener('typing.updated', ev => {
+      try {
+        const d = JSON.parse(ev.data || '{}');
+        emitRealtime({ type: 'typing.updated', data: d });
+      } catch (e) {}
+    });
+
+    ['workroom.updated', 'challenge.updated', 'problem.updated', 'notification.new'].forEach(evName => {
+      es.addEventListener(evName, ev => {
+        try {
+          const d = JSON.parse(ev.data || '{}');
+          emitRealtime({ type: evName, data: d });
+        } catch (e) {}
+      });
+    });
+
+    es.onerror = () => {
+      if (realtimeSource !== es) return;
+      try { es.close(); } catch (e) {}
+      realtimeSource = null;
+      scheduleRealtimeReconnect();
+    };
+    return true;
+  }
+
+  async function loadOlderMessages(otherId, limit = 40) {
+    if (!API_ENABLED || !getSessionToken()) return { ok: false, hasMore: false };
+    const thread = getThread(otherId);
+    const oldest = thread.length ? thread[0].createdAt : 0;
+    try {
+      const qs = new URLSearchParams({ partnerId: otherId, limit: String(limit) });
+      if (oldest > 0) qs.set('before', String(oldest));
+      const r = await authFetch(`/api/messages?${qs.toString()}`, { cache: 'no-store' });
+      if (!r.ok) return { ok: false, hasMore: false };
+      const d = await r.json();
+      let added = 0;
+      (d.messages || []).forEach(m => {
+        const res = upsertServerMessage(m);
+        if (res.inserted) added++;
+      });
+      return { ok: true, added, hasMore: !!d.hasMore };
+    } catch (e) {
+      return { ok: false, hasMore: false };
+    }
+  }
+  function setTyping(otherId, isTyping) {
+    const conv = getConversationWith(otherId);
+    if (!conv || !API_ENABLED || !getSessionToken()) return;
+    clearTimeout(typingTimer);
+    apiPost('/api/messages/typing', { conversationId: conv.id, isTyping: !!isTyping });
+    if (isTyping) {
+      typingTimer = setTimeout(() => {
+        apiPost('/api/messages/typing', { conversationId: conv.id, isTyping: false });
+      }, 4000);
+    }
+  }
+
+  async function fetchTyping(otherId) {
+    const conv = getConversationWith(otherId);
+    if (!conv || !API_ENABLED || !getSessionToken()) return false;
+    try {
+      const r = await authFetch(`/api/messages/typing?conversationId=${encodeURIComponent(conv.id)}`, { cache: 'no-store' });
+      if (!r.ok) return false;
+      const d = await r.json();
+      return Array.isArray(d.typingUserIds) && d.typingUserIds.includes(otherId);
+    } catch (e) { return false; }
   }
 
   function markThreadRead(otherId) {
@@ -1587,45 +2504,72 @@
     if (!me || !otherId) return;
     let changed = false;
     (state.messages || []).forEach(m => {
-      if (m.from === otherId && m.to === me.id && !m.read) { m.read = true; changed = true; }
+      if (m.from === otherId && m.to === me.id && (!m.read || m.deliveryStatus !== 'read')) {
+        m.read = true;
+        m.deliveryStatus = 'read';
+        m.readAt = m.readAt || Date.now();
+        changed = true;
+      }
     });
     if (changed) {
       saveState(state);
-      apiPost('/api/messages/read', { userId: me.id, partnerId: otherId });
+      const conv = getConversationWith(otherId);
+      if (API_ENABLED && getSessionToken()) {
+        apiPost('/api/messages/read', conv ? { conversationId: conv.id } : { partnerId: otherId });
+      }
     }
   }
 
   async function fetchMessages() {
     const me = getCurrentUser();
     if (!API_ENABLED || !me) return false;
+    if (!getSessionToken()) await ensureServerSession();
+    if (!getSessionToken()) return false;
     try {
-      const res = await fetch('/api/messages', { cache: 'no-store' });
-      if (!res.ok) return false;
-      const data = await res.json();
-      if (!data || !Array.isArray(data.messages)) return false;
+      const [cRes, mRes] = await Promise.all([
+        authFetch('/api/conversations', { cache: 'no-store' }),
+        authFetch('/api/messages', { cache: 'no-store' })
+      ]);
+      if (!mRes.ok) return false;
+      const mData = await mRes.json();
+      const cData = cRes.ok ? await cRes.json() : null;
+      if (!mData || !Array.isArray(mData.messages)) return false;
 
       const prevSig = (state.messages || [])
         .filter(m => m.from === me.id || m.to === me.id)
-        .map(m => `${m.id}:${m.read ? 1 : 0}`)
-        .join('|');
+        .map(m => `${m.id}:${m.deliveryStatus}:${m.isDeleted ? 1 : 0}:${JSON.stringify(m.reactions || {})}`)
+        .join('|') + '||' + JSON.stringify((state.conversations || []).map(c => `${c.id}:${c.status}:${c.archived}`));
 
-      // Merge server messages with any unsynced local messages belonging to this user
       const byId = new Map();
       (state.messages || []).forEach(m => {
         if (m && m.id && m.id !== 'm_seed_1' && m.id !== 'm_seed_2') byId.set(m.id, m);
       });
-      byId.clear();
-      data.messages.forEach(m => byId.set(m.id, m));
+      mData.messages.forEach(m => byId.set(m.id, m));
+      state.messages = Array.from(byId.values()).sort((a, b) => a.createdAt - b.createdAt);
 
-      const merged = Array.from(byId.values()).sort((a, b) => a.createdAt - b.createdAt);
-      const nextSig = merged
+      if (cData && Array.isArray(cData.conversations)) {
+        state.conversations = cData.conversations;
+        if (Array.isArray(cData.blockedIds)) {
+          state.blockedByUser = state.blockedByUser || {};
+          state.blockedByUser[me.id] = cData.blockedIds;
+        }
+      }
+
+      const nextSig = (state.messages || [])
         .filter(m => m.from === me.id || m.to === me.id)
-        .map(m => `${m.id}:${m.read ? 1 : 0}`)
-        .join('|');
+        .map(m => `${m.id}:${m.deliveryStatus}:${m.isDeleted ? 1 : 0}:${JSON.stringify(m.reactions || {})}`)
+        .join('|') + '||' + JSON.stringify((state.conversations || []).map(c => `${c.id}:${c.status}:${c.archived}`));
 
-      state.messages = merged;
       if (prevSig !== nextSig) {
         try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+        // Automatically send delivered receipts for any incoming 'sent' messages
+        const unacked = new Set();
+        (state.messages || []).forEach(m => {
+          if (m.to === me.id && m.deliveryStatus === 'sent' && m.conversationId && !m.conversationId.startsWith('local_')) {
+            unacked.add(m.conversationId);
+          }
+        });
+        unacked.forEach(cid => acknowledgeDelivered(cid));
         return true;
       }
       return false;
@@ -1637,13 +2581,13 @@
   function getUnreadFrom(otherId) {
     const me = getCurrentUser();
     if (!me) return 0;
-    return (state.messages || []).filter(m => m.from === otherId && m.to === me.id && !m.read).length;
+    return (state.messages || []).filter(m => m.from === otherId && m.to === me.id && !m.read && !m.isDeleted).length;
   }
 
   function getUnreadMessagesCount() {
     const me = getCurrentUser();
     if (!me) return 0;
-    return (state.messages || []).filter(m => m.to === me.id && !m.read).length;
+    return getConversations({ includeArchived: false }).reduce((sum, c) => sum + (c.unreadCount || 0), 0);
   }
 
   // Lessons / Teaching CRUD
@@ -1996,8 +2940,275 @@
     state.blockedByUser[me.id] = state.blockedByUser[me.id] || [];
     const arr = state.blockedByUser[me.id];
     const i = arr.indexOf(targetUserId);
-    if (i >= 0) { arr.splice(i, 1); saveState(state); return false; }
-    arr.push(targetUserId);
+    const nowBlocked = i < 0;
+    if (i >= 0) arr.splice(i, 1); else arr.push(targetUserId);
+    const conv = getConversationWith(targetUserId);
+    if (conv) conv.status = nowBlocked ? 'blocked' : 'accepted';
+    saveState(state);
+    if (API_ENABLED && getSessionToken()) {
+      apiPost('/api/blocks', { userId: targetUserId, unblock: !nowBlocked });
+    }
+    return nowBlocked;
+  }
+
+  // =========================================================================
+  // Stage 2 & 3: Portfolio, Problem Board, Work Deals, Handshake, Availability, Vouches
+  // =========================================================================
+  function getPortfolioFor(userId) {
+    state.portfolioByUser = state.portfolioByUser || {};
+    return state.portfolioByUser[userId] || [];
+  }
+
+  function addPortfolioProject(data) {
+    const me = getCurrentUser();
+    if (!me || !data || !String(data.title || '').trim()) return null;
+    state.portfolioByUser = state.portfolioByUser || {};
+    state.portfolioByUser[me.id] = state.portfolioByUser[me.id] || [];
+    const item = {
+      id: uid('pf'),
+      userId: me.id,
+      title: String(data.title).trim(),
+      description: String(data.description || '').trim(),
+      category: data.category || me.category || 'Other Local Skills',
+      skills: Array.isArray(data.skills) ? data.skills : [],
+      externalUrl: String(data.externalUrl || '').trim(),
+      completedDate: String(data.completedDate || '').trim(),
+      localMediaKey: String(data.localMediaKey || ''),
+      featured: !!data.featured,
+      createdAt: Date.now()
+    };
+    state.portfolioByUser[me.id].unshift(item);
+    saveState(state);
+    return item;
+  }
+
+  function deletePortfolioProject(projectId) {
+    const me = getCurrentUser();
+    if (!me || !state.portfolioByUser || !state.portfolioByUser[me.id]) return false;
+    state.portfolioByUser[me.id] = state.portfolioByUser[me.id].filter(x => x.id !== projectId);
+    saveState(state);
+    return true;
+  }
+
+  function getProblems() {
+    state.problemPosts = state.problemPosts || [];
+    return state.problemPosts;
+  }
+
+  function createProblem(data) {
+    const me = getCurrentUser();
+    if (!me || !String(data.title || '').trim()) return null;
+    state.problemPosts = state.problemPosts || [];
+    const prob = {
+      id: uid('prob'),
+      authorId: me.id,
+      title: String(data.title).trim(),
+      description: String(data.description || '').trim(),
+      category: data.category || 'Other Local Skills',
+      district: String(data.district || me.location || 'Malawi').trim(),
+      budget: String(data.budget || 'Negotiable').trim(),
+      deadline: String(data.deadline || 'Open').trim(),
+      skills: Array.isArray(data.skills) ? data.skills : [],
+      urgency: ['low', 'normal', 'urgent'].includes(data.urgency) ? data.urgency : 'normal',
+      status: 'open',
+      chosenProposalId: '',
+      createdAt: Date.now()
+    };
+    state.problemPosts.unshift(prob);
+    saveState(state);
+    return prob;
+  }
+
+  function getProposalsForProblem(problemId) {
+    return (state.problemProposals || []).filter(p => p.problemId === problemId);
+  }
+
+  function submitProposal(problemId, { approach, price, estimatedDays }) {
+    const me = getCurrentUser();
+    const prob = getProblems().find(p => p.id === problemId);
+    if (!me || !prob || prob.authorId === me.id || prob.status !== 'open') return null;
+    state.problemProposals = state.problemProposals || [];
+    if (state.problemProposals.some(p => p.problemId === problemId && p.workerId === me.id)) {
+      return { error: 'You already submitted a proposal for this problem.' };
+    }
+    const prop = {
+      id: uid('prop'),
+      problemId,
+      workerId: me.id,
+      approach: String(approach || '').trim(),
+      price: String(price || 'Negotiable').trim(),
+      estimatedDays: Number(estimatedDays) || 1,
+      status: 'submitted',
+      createdAt: Date.now()
+    };
+    state.problemProposals.unshift(prop);
+    pushNotification(prob.authorId, me.id, 'opportunity', `proposed a solution to "${prob.title}".`, prob.id);
+    saveState(state);
+    return prop;
+  }
+
+  function chooseProposal(problemId, proposalId) {
+    const me = getCurrentUser();
+    const prob = getProblems().find(p => p.id === problemId && p.authorId === (me && me.id));
+    if (!prob) return false;
+    (state.problemProposals || []).forEach(p => {
+      if (p.problemId === problemId) p.status = p.id === proposalId ? 'chosen' : 'declined';
+    });
+    const chosen = (state.problemProposals || []).find(p => p.id === proposalId);
+    prob.status = 'assigned';
+    prob.chosenProposalId = proposalId;
+    if (chosen) pushNotification(chosen.workerId, me.id, 'opportunity', `selected your proposal for "${prob.title}"!`, prob.id);
+    saveState(state);
+    return true;
+  }
+
+  function getMyDeals() {
+    const me = getCurrentUser();
+    if (!me) return [];
+    return (state.workDeals || []).filter(d => d.clientId === me.id || d.workerId === me.id).sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  function createDeal({ workerId, title, description, price, dueDate }) {
+    const me = getCurrentUser();
+    if (!me || !workerId || workerId === me.id || !String(title || '').trim()) return null;
+    state.workDeals = state.workDeals || [];
+    const deal = {
+      id: uid('deal'),
+      clientId: me.id,
+      workerId,
+      title: String(title).trim(),
+      description: String(description || '').trim(),
+      price: String(price || 'Agreed separately').trim(),
+      dueDate: String(dueDate || '').trim(),
+      clientAcceptedAt: Date.now(),
+      workerAcceptedAt: 0,
+      status: 'proposed',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    state.workDeals.unshift(deal);
+    pushNotification(workerId, me.id, 'booking', `sent you a work agreement: "${deal.title}".`, deal.id);
+    saveState(state);
+    return deal;
+  }
+
+  function acceptDeal(dealId) {
+    const me = getCurrentUser();
+    const d = (state.workDeals || []).find(x => x.id === dealId);
+    if (!me || !d || (d.clientId !== me.id && d.workerId !== me.id)) return false;
+    if (d.clientId === me.id) d.clientAcceptedAt = Date.now();
+    if (d.workerId === me.id) d.workerAcceptedAt = Date.now();
+    if (d.clientAcceptedAt && d.workerAcceptedAt) d.status = 'accepted';
+    d.updatedAt = Date.now();
+    const other = d.clientId === me.id ? d.workerId : d.clientId;
+    pushNotification(other, me.id, 'booking', `accepted work agreement "${d.title}".`, d.id);
+    saveState(state);
+    return d.status;
+  }
+
+  function setDealStatus(dealId, status) {
+    const me = getCurrentUser();
+    const d = (state.workDeals || []).find(x => x.id === dealId);
+    if (!me || !d || (d.clientId !== me.id && d.workerId !== me.id)) return false;
+    if (!['in_progress', 'done', 'cancelled', 'disputed'].includes(status)) return false;
+    d.status = status;
+    if (status === 'done') d.completedAt = Date.now();
+    d.updatedAt = Date.now();
+    const other = d.clientId === me.id ? d.workerId : d.clientId;
+    pushNotification(other, me.id, 'booking', `updated deal "${d.title}" to ${status.replace('_', ' ')}.`, d.id);
+    saveState(state);
+    return true;
+  }
+
+  // Time-limited single-use 6-digit handshake confirmation code (client issues, worker redeems)
+  function issueHandshakeCode(dealId) {
+    const me = getCurrentUser();
+    const d = (state.workDeals || []).find(x => x.id === dealId && x.clientId === (me && me.id));
+    if (!d || d.status !== 'done') return { ok: false, error: 'Only the client can confirm a completed deal.' };
+    if ((state.jobHandshakes || []).some(h => h.dealId === dealId)) {
+      return { ok: false, error: 'This deal is already confirmed.' };
+    }
+    const buf = new Uint32Array(1);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+    else buf[0] = Math.floor(Math.random() * 1000000);
+    const code = String(buf[0] % 1000000).padStart(6, '0');
+    state.jobConfirmations = state.jobConfirmations || [];
+    state.jobConfirmations.push({
+      id: uid('hc'), dealId, issuedBy: me.id, code, expiresAt: Date.now() + 15 * 60 * 1000, usedAt: 0
+    });
+    saveState(state);
+    return { ok: true, code, expiresInMin: 15 };
+  }
+
+  function redeemHandshakeCode(dealId, code) {
+    const me = getCurrentUser();
+    const d = (state.workDeals || []).find(x => x.id === dealId && x.workerId === (me && me.id));
+    if (!d || d.status !== 'done') return { ok: false, error: 'Only the assigned worker can redeem this code.' };
+    const clean = String(code || '').trim();
+    const rec = (state.jobConfirmations || []).filter(x => x.dealId === dealId && !x.usedAt && x.expiresAt > Date.now()).pop();
+    if (!rec || rec.code !== clean) return { ok: false, error: 'Invalid or expired confirmation code.' };
+    rec.usedAt = Date.now();
+    state.jobHandshakes = state.jobHandshakes || [];
+    state.jobHandshakes.push({ id: uid('hs'), dealId, clientId: d.clientId, workerId: d.workerId, confirmedAt: Date.now() });
+    pushNotification(d.clientId, me.id, 'booking', `confirmed completion handshake for "${d.title}"!`, dealId);
+    saveState(state);
+    return { ok: true };
+  }
+
+  function isDealConfirmed(dealId) {
+    return (state.jobHandshakes || []).some(h => h.dealId === dealId);
+  }
+
+  function getAvailability(userId) {
+    const u = getUser(userId);
+    const saved = state.availabilityByUser && state.availabilityByUser[userId];
+    return saved || { status: (u && u.status) || 'Open to Work', remote: true, local: true, district: (u && u.location) || 'Malawi', updatedAt: 0 };
+  }
+
+  function setAvailability({ status, remote, local, district }) {
+    const me = getCurrentUser();
+    if (!me) return null;
+    state.availabilityByUser = state.availabilityByUser || {};
+    state.availabilityByUser[me.id] = {
+      status: status || 'Available',
+      remote: !!remote,
+      local: !!local,
+      district: String(district || me.location || 'Malawi').trim(),
+      updatedAt: Date.now()
+    };
+    me.status = status || me.status;
+    saveState(state);
+    return state.availabilityByUser[me.id];
+  }
+
+  function getVouchesFor(userId) {
+    return (state.skillVouches || []).filter(v => v.vouchedId === userId).sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  function addVouch({ vouchedId, skill, relationship, note }) {
+    const me = getCurrentUser();
+    if (!me || !vouchedId || me.id === vouchedId) return { ok: false, error: 'You cannot vouch for yourself.' };
+    const cleanSkill = String(skill || '').trim();
+    if (!cleanSkill) return { ok: false, error: 'Choose a skill to vouch for.' };
+    state.skillVouches = state.skillVouches || [];
+    if (state.skillVouches.some(v => v.voucherId === me.id && v.vouchedId === vouchedId && v.skill.toLowerCase() === cleanSkill.toLowerCase())) {
+      return { ok: false, error: 'You already vouched for this skill.' };
+    }
+    const v = {
+      id: uid('vc'), voucherId: me.id, vouchedId, skill: cleanSkill,
+      relationship: String(relationship || 'Worked together').trim(),
+      note: String(note || '').trim(), createdAt: Date.now()
+    };
+    state.skillVouches.unshift(v);
+    pushNotification(vouchedId, me.id, 'endorse', `vouched for your skill "${cleanSkill}" (${v.relationship}).`, '');
+    saveState(state);
+    return { ok: true, vouch: v };
+  }
+
+  function removeVouch(vouchId) {
+    const me = getCurrentUser();
+    if (!me) return false;
+    state.skillVouches = (state.skillVouches || []).filter(v => !(v.id === vouchId && v.voucherId === me.id));
     saveState(state);
     return true;
   }
@@ -2093,7 +3304,11 @@
   function getMyNotifications() {
     const me = getCurrentUser();
     if (!me) return [];
-    return state.notifications.filter(n => n.userId === me.id);
+    return state.notifications
+      .filter(n => n.userId === me.id)
+      .map(n => n && typeof n.text === 'string' && n.text.includes('demo video')
+        ? Object.assign({}, n, { text: n.text.replace(/demo video/gi, 'video') })
+        : n);
   }
 
   function getUnreadCount() {
@@ -2122,15 +3337,12 @@
       if (raw) {
         const p = JSON.parse(raw);
         return {
-          messages: p.messages !== false,
-          jobs: p.jobs !== false,
-          social: p.social !== false,
-          bookings: p.bookings !== false,
-          browser: p.browser === true
+          enabled: p.enabled !== false,
+          intervalSec: Number(p.intervalSec) >= 15 ? Number(p.intervalSec) : 45
         };
       }
     } catch (e) {}
-    return { messages: true, jobs: true, social: true, bookings: true, browser: false };
+    return { enabled: true, intervalSec: 45 };
   }
 
   function saveNotifPrefs(patch) {
@@ -2161,7 +3373,7 @@
       const author = getUser(p.authorId);
       if (!author || (me && author.id === me.id)) return;
       const kind = p.mediaType === 'reel' ? 'showcase reel'
-        : p.mediaType === 'video-blob' || p.mediaType === 'video-link' ? 'demo video'
+        : p.mediaType === 'video-blob' || p.mediaType === 'video-link' ? 'video'
         : p.poll ? 'community poll'
         : p.type === 'hiring' ? 'hiring post'
         : 'showcase post';
@@ -2215,8 +3427,28 @@
   }
 
   function pushPeriodicDigest() {
-    // Disabled intentionally: no fake or manipulative notifications.
-    return null;
+    const me = getCurrentUser();
+    if (!me) return null;
+    const pool = buildDigestPool(me);
+    if (!pool.length) return null;
+    const pick = pool[digestCursor % pool.length];
+    digestCursor += 1;
+
+    const notif = {
+      id: uid('n'),
+      userId: me.id,
+      actorId: pick.actorId,
+      type: pick.type,
+      title: pick.title,
+      text: pick.text,
+      postId: pick.postId || '',
+      read: false,
+      createdAt: Date.now()
+    };
+    state.notifications.unshift(notif);
+    state.notifications = state.notifications.slice(0, 80);
+    saveState(state);
+    return { notif, actor: getUser(pick.actorId) };
   }
 
   // Utilities
@@ -2282,7 +3514,6 @@
     deletePost,
     toggleReaction,
     addComment,
-    likeComment,
     toggleSave,
     isSaved,
     connectionStatus,
@@ -2293,11 +3524,52 @@
     declineRequest,
     removeConnection,
     getThread,
+    getConversationWith,
+    getConversations,
     sendMessage,
+    retryMessage,
+    loadOlderMessages,
+    connectRealtime,
+    disconnectRealtime,
+    onRealtimeEvent,
+    getRealtimeStatus,
+    isUserOnline,
+    getLastSeen,
+    flushMessageOutbox,
+    respondToConversation,
+    archiveConversation,
+    hideConversation,
+    reactToMessage,
+    retractMessage,
+    uploadMessageAttachment,
+    setTyping,
+    fetchTyping,
     markThreadRead,
     getUnreadFrom,
     getUnreadMessagesCount,
     fetchMessages,
+    ensureServerSession,
+    changePassword,
+    getPortfolioFor,
+    addPortfolioProject,
+    deletePortfolioProject,
+    getProblems,
+    createProblem,
+    getProposalsForProblem,
+    submitProposal,
+    chooseProposal,
+    getMyDeals,
+    createDeal,
+    acceptDeal,
+    setDealStatus,
+    issueHandshakeCode,
+    redeemHandshakeCode,
+    isDealConfirmed,
+    getAvailability,
+    setAvailability,
+    getVouchesFor,
+    addVouch,
+    removeVouch,
     getMyNotifications,
     getUnreadCount,
     markAllRead,

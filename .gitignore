@@ -5,6 +5,7 @@
 data/*.db
 data/*.db-wal
 data/*.db-shm
+data/attachments/
 __pycache__/
 *.pyc
 .DS_Store
